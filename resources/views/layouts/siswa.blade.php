@@ -119,12 +119,14 @@
                 </li>
             </ul>
 
-            <!-- Buka Kamus Istilah Button -->
-            <div style="margin-top: 1rem;">
-                <button type="button" class="btn btn-secondary btn-buka-kamus" style="width: 100%; font-size: 0.8rem; padding: 0.55rem;">
-                    <i class="fas fa-book-bookmark text-blue-600"></i> Kamus Istilah
-                </button>
-            </div>
+            @unless(request()->routeIs('siswa.kuis.*'))
+                <!-- Buka Kamus Istilah Button -->
+                <div style="margin-top: 1rem;">
+                    <button type="button" class="btn btn-secondary btn-buka-kamus" style="width: 100%; font-size: 0.8rem; padding: 0.55rem;">
+                        <i class="fas fa-book-bookmark text-blue-600"></i> Kamus Istilah
+                    </button>
+                </div>
+            @endunless
         </div>
 
         <!-- Tombol Keluar -->

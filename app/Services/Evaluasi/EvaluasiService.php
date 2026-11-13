@@ -51,9 +51,24 @@ class EvaluasiService
         $subBab2 = SubBab::where('urutan', 2)->first();
         $subBab3 = SubBab::where('urutan', 3)->first();
 
-        $soalA = $subBab1 ? SoalEvaluasi::where('sub_bab_id', $subBab1->id)->inRandomOrder()->take(6)->get() : collect();
-        $soalB = $subBab2 ? SoalEvaluasi::where('sub_bab_id', $subBab2->id)->inRandomOrder()->take(8)->get() : collect();
-        $soalC = $subBab3 ? SoalEvaluasi::where('sub_bab_id', $subBab3->id)->inRandomOrder()->take(6)->get() : collect();
+        $bankEvaluasi = require database_path('seeders/data/soal-evaluasi.php');
+        $pilihSoalAktif = static function (?SubBab $subBab, int $urutan, int $jumlah) use ($bankEvaluasi) {
+            if (! $subBab) {
+                return collect();
+            }
+
+            $teksSoalAktif = array_column($bankEvaluasi[$urutan] ?? [], 'teks_soal');
+
+            return SoalEvaluasi::where('sub_bab_id', $subBab->id)
+                ->whereIn('teks_soal', $teksSoalAktif)
+                ->inRandomOrder()
+                ->take($jumlah)
+                ->get();
+        };
+
+        $soalA = $pilihSoalAktif($subBab1, 1, 6);
+        $soalB = $pilihSoalAktif($subBab2, 2, 8);
+        $soalC = $pilihSoalAktif($subBab3, 3, 6);
 
         $semuaSoal = $soalA->concat($soalB)->concat($soalC)->shuffle();
 

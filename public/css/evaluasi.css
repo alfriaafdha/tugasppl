@@ -87,20 +87,35 @@
 }
 
 .input-jawaban-evaluasi {
+    display: block;
     width: 100%;
-    padding: 0.85rem 1.25rem;
-    border: 2px solid var(--abu-border);
+    min-height: 52px;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--biru-border);
     border-radius: var(--radius-md);
     font-family: var(--font-matematika);
-    font-size: 1.35rem;
-    font-weight: 600;
+    font-style: normal;
+    font-size: 1.25rem;
+    font-weight: 400;
     outline: none;
+    background: var(--putih);
+    color: var(--teks-utama);
+    --caret-color: var(--biru-utama);
+    --selection-background-color: var(--biru-muda);
+    --contains-highlight-background-color: transparent;
     transition: border-color 0.15s ease;
 }
 
 .input-jawaban-evaluasi:focus {
     border-color: var(--biru-utama);
-    box-shadow: none;
+    box-shadow: 0 0 0 3px rgba(0, 102, 204, 0.12);
+}
+
+.keyboard-petunjuk {
+    margin: 8px 0 0;
+    color: var(--teks-halus);
+    font-size: 13px;
+    line-height: 1.43;
 }
 
 /* Hasil Evaluasi Card */

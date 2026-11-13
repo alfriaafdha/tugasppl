@@ -17,7 +17,6 @@ window.initKuisWorksheet = function (config) {
     const boxPembahasan = document.getElementById('box-pembahasan');
     const isiPembahasan = document.getElementById('isi-pembahasan');
     const navigasiSelanjutnya = document.getElementById('navigasi-selanjutnya');
-    const boxSelesaiKuis = document.getElementById('box-selesai-kuis');
     const hasilKumpulan = document.getElementById('hasil-kumpulan');
     const daftarBaris = document.getElementById('daftar-baris-langkah');
     const labelInputLangkah = document.getElementById('label-input-langkah');
@@ -27,6 +26,8 @@ window.initKuisWorksheet = function (config) {
         : '';
     let ekspresiBenarTerakhir = inputField?.dataset.lastCorrect || '';
     let langkahSelesai = btnCekStep?.dataset.langkahSelesai === 'true';
+    let waktuMulaiPercobaan = performance.now();
+    const durasiPercobaanDetik = () => Math.max(0, Math.round((performance.now() - waktuMulaiPercobaan) / 1000));
 
     if (isReadOnly) {
         if (inputField) inputField.readOnly = true;
@@ -51,25 +52,25 @@ window.initKuisWorksheet = function (config) {
 
             try {
                 const res = await AljabarFetch.post(`/sesi/${sesiId}/soal/${nomorSoal}/cek-step`, {
-                    ekspresi: ekspresi
+                    ekspresi: ekspresi,
+                    durasi_detik: durasiPercobaanDetik()
                 });
+                waktuMulaiPercobaan = performance.now();
 
                 tampilkanUmpanBalik(res.benar, res.pesan);
 
-                if (daftarBaris) {
+                if (daftarBaris && res.benar) {
                     const baris = document.createElement('div');
-                    baris.className = `baris-langkah-item ${res.benar ? 'benar' : 'salah'}`;
+                    baris.className = 'baris-langkah-item benar';
                     const nomor = document.createElement('span');
                     nomor.className = 'baris-nomor';
-                    nomor.textContent = res.benar
-                        ? String(daftarBaris.querySelectorAll('.baris-langkah-item.benar:not(.dikumpulkan)').length + 1)
-                        : '↻';
+                    nomor.textContent = String(daftarBaris.querySelectorAll('.baris-langkah-item.benar:not(.dikumpulkan)').length + 1);
                     const ekspresiTeks = document.createElement('span');
                     ekspresiTeks.className = 'baris-ekspresi font-math';
                     ekspresiTeks.textContent = ekspresi;
                     const status = document.createElement('span');
                     status.className = 'baris-status-icon';
-                    status.textContent = res.benar ? '✓' : '×';
+                    status.textContent = '✓';
                     baris.append(nomor, ekspresiTeks, status);
                     daftarBaris.append(baris);
                 }
@@ -77,13 +78,20 @@ window.initKuisWorksheet = function (config) {
                 if (res.benar) {
                     ekspresiBenarTerakhir = ekspresi;
                     inputField.setValue('');
-                    langkahSelesai = Boolean(res.langkah_selesai);
+                    const jumlahLangkah = Number(btnCekStep.dataset.jumlahLangkah || '0');
+                    const jumlahLangkahBenar = daftarBaris
+                        ? daftarBaris.querySelectorAll('.baris-langkah-item.benar:not(.dikumpulkan)').length
+                        : 0;
+                    langkahSelesai = Boolean(res.langkah_selesai)
+                        || (jumlahLangkah > 0 && jumlahLangkahBenar >= jumlahLangkah);
                     if (labelInputLangkah && !langkahSelesai) {
-                        const nomorLangkah = Number(labelInputLangkah.dataset.langkahBerikutnya || '1') + 1;
+                        const nomorLangkah = jumlahLangkah > 0
+                            ? Math.min(jumlahLangkahBenar + 1, jumlahLangkah)
+                            : jumlahLangkahBenar + 1;
                         labelInputLangkah.dataset.langkahBerikutnya = String(nomorLangkah);
                         labelInputLangkah.textContent = `Ketik langkah ${nomorLangkah} dari ${btnCekStep.dataset.jumlahLangkah}:`;
                     } else if (langkahSelesai && labelInputLangkah) {
-                        labelInputLangkah.textContent = 'Semua langkah benar. Kumpulkan jawaban akhir.';
+                        labelInputLangkah.textContent = `Langkah ${jumlahLangkahBenar} dari ${jumlahLangkah} selesai. Kumpulkan jawaban akhir.`;
                     }
                 }
             } catch (err) {
@@ -113,7 +121,7 @@ window.initKuisWorksheet = function (config) {
                 }
             } catch (err) {
                 if (teksAi) {
-                    teksAi.innerText = 'Coba baca kembali konsep pada materi di atas atau periksa Kamus Istilah.';
+                    teksAi.innerText = 'Coba baca kembali konsep pada materi di atas, lalu lanjutkan langkahmu.';
                 }
             } finally {
                 btnHint.disabled = false;
@@ -145,7 +153,8 @@ window.initKuisWorksheet = function (config) {
 
             try {
                 const res = await AljabarFetch.post(`/sesi/${sesiId}/soal/${nomorSoal}/kumpul`, {
-                    jawaban_akhir: ekspresiAkhir
+                    jawaban_akhir: ekspresiAkhir,
+                    durasi_detik: durasiPercobaanDetik()
                 });
 
                 if (hasilKumpulan) {
@@ -164,13 +173,13 @@ window.initKuisWorksheet = function (config) {
 
                 // Kunci input
                 inputField.readOnly = true;
-                if (btnCekStep) btnCekStep.disabled = true;
+                if (btnCekStep) btnCekStep.style.display = 'none';
                 btnKumpul.style.display = 'none';
                 if (btnHint) btnHint.style.display = 'none';
 
                 // Tampilkan navigasi berikutnya
                 if (res.kuis_selesai) {
-                    if (boxSelesaiKuis) boxSelesaiKuis.style.display = 'block';
+                    window.location.assign(config.hasilUrl);
                 } else if (navigasiSelanjutnya) {
                     navigasiSelanjutnya.style.display = 'flex';
                 }

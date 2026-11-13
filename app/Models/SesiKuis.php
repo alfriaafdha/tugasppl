@@ -65,6 +65,6 @@ class SesiKuis extends Model
 
     public function langkahKuis(): HasMany
     {
-        return $this->hasMany(LangkahKuis::class, 'sesi_kuis_id');
+        return $this->hasMany(LangkahKuis::class, 'sesi_kuis_id')->orderBy('id');
     }
 }

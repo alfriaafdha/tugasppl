@@ -16,20 +16,9 @@
             </h3>
         </div>
 
-        <div style="display: flex; align-items: center; gap: 1.25rem;">
-            <!-- Timer Hitung Mundur -->
-            <div class="timer-box" style="display: flex; align-items: center; gap: 0.65rem; background: var(--merah-bg); border: 1px solid var(--merah-border); color: var(--merah-salah); padding: 0.5rem 1rem; border-radius: var(--radius-sm); font-weight: 600; font-size: 1.1rem;">
-                <i class="fas fa-stopwatch text-red-600"></i>
-                <span id="timer-display">--:--:--</span>
-            </div>
-
-            <!-- Tombol Kumpul Ujian -->
-            <form id="form-kumpul-evaluasi" action="{{ route('siswa.evaluasi.kumpul', $evaluasi->id) }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin mengumpulkan seluruh lembar ujian sekarang?');">
-                @csrf
-                <button type="submit" class="btn btn-success" style="font-weight: 700;">
-                    <i class="fas fa-paper-plane"></i> Kumpulkan Ujian
-                </button>
-            </form>
+        <div class="timer-box" style="display: flex; align-items: center; gap: 0.65rem; background: var(--merah-bg); border: 1px solid var(--merah-border); color: var(--merah-salah); padding: 0.5rem 1rem; border-radius: var(--radius-sm); font-weight: 600; font-size: 1.1rem;">
+            <i class="fas fa-stopwatch text-red-600"></i>
+            <span id="timer-display">--:--:--</span>
         </div>
     </div>
 
@@ -62,13 +51,16 @@
                         <label style="display: block; font-size: 0.85rem; font-weight: 700; color: var(--teks-utama); margin-bottom: 0.5rem;">
                             Tuliskan Jawaban Akhir Anda:
                         </label>
-                        <input type="text" 
-                               class="input-jawaban-evaluasi font-math" 
+                        <math-field
+                               class="input-jawaban-evaluasi font-math"
                                data-soal-id="{{ $soal->id }}" 
                                data-index="{{ $nomor }}" 
                                value="{{ $jw->jawaban_siswa ?? '' }}" 
-                               placeholder="Ketik jawaban Anda di sini (contoh: 3x + 5)..."
-                               style="width: 100%; padding: 0.85rem 1rem; font-size: 1.15rem; border: 2px solid var(--biru-border); border-radius: var(--radius-sm); outline: none; transition: border-color 0.2s;">
+                               virtual-keyboard-mode="onfocus"
+                               smart-mode
+                               aria-label="Tuliskan jawaban akhir soal {{ $nomor }}"
+                               placeholder="Masukkan jawaban, misalnya 3x + 5"></math-field>
+                        <p class="keyboard-petunjuk">Keyboard matematika muncul saat kolom jawaban dipilih.</p>
                         <div style="font-size: 0.75rem; color: var(--teks-pudar); margin-top: 0.4rem; display: flex; align-items: center; gap: 0.35rem;">
                             <i class="fas fa-cloud-arrow-up text-green-600"></i> Jawaban tersimpan otomatis ke server.
                         </div>
@@ -135,6 +127,13 @@
                     <span>Belum dijawab</span>
                 </div>
             </div>
+
+            <form id="form-kumpul-evaluasi" action="{{ route('siswa.evaluasi.kumpul', $evaluasi->id) }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin mengumpulkan seluruh lembar ujian sekarang?');" style="margin-top: 1.25rem;">
+                @csrf
+                <button type="submit" class="btn btn-success" style="width: 100%; font-weight: 700;">
+                    <i class="fas fa-paper-plane"></i> Kumpulkan Ujian
+                </button>
+            </form>
         </div>
 
     </div>
@@ -144,6 +143,7 @@
 
 @push('skrip')
 <script src="{{ asset('js/util-fetch.js') }}"></script>
+<script src="https://cdn.jsdelivr.net/npm/mathlive@0.111.1"></script>
 <script src="{{ asset('js/evaluasi.js') }}"></script>
 <script>
     function pindahSoal(targetIndex) {
@@ -152,6 +152,12 @@
     }
 
     document.addEventListener('DOMContentLoaded', function () {
+        if (window.mathVirtualKeyboard) {
+            window.mathVirtualKeyboard.layouts = ['numeric', 'symbols', 'alphabetic'];
+            window.mathVirtualKeyboard.editToolbar = 'none';
+            window.mathVirtualKeyboard.container = document.body;
+        }
+
         if (typeof initEvaluasiClient === 'function') {
             initEvaluasiClient({
                 evaluasiId: {{ $evaluasi->id }},

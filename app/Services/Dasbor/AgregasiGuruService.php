@@ -117,13 +117,16 @@ class AgregasiGuruService
                 continue;
             }
 
-            $sesiList = SesiKuis::where('kuis_id', $kuis->id)->where('status', 'selesai')->get();
-            $avgDurasi = $sesiList->avg('durasi_detik') ?? 0;
+            $sesiList = SesiKuis::where('kuis_id', $kuis->id)->get();
+            $sesiSelesai = $sesiList->where('status', 'selesai');
+            $avgDurasi = $sesiSelesai->avg('durasi_detik') ?? 0;
             $avgPercobaan = SesiKuis::where('kuis_id', $kuis->id)->groupBy('pengguna_id')->selectRaw('count(*) as count')->pluck('count')->avg() ?? 1;
-            $avgHint = $sesiList->avg('jumlah_hint_ai') ?? 0;
+            $avgHint = $sesiSelesai->avg('jumlah_hint_ai') ?? 0;
 
-            // Hitung persentase langkah salah
-            $langkahSemua = LangkahKuis::whereIn('sesi_kuis_id', $sesiList->pluck('id'))->get();
+            // Analitik mencakup sesi yang masih berlangsung. Baris jawaban akhir bukan percobaan langkah.
+            $langkahSemua = LangkahKuis::whereIn('sesi_kuis_id', $sesiList->pluck('id'))
+                ->where('dikumpulkan', false)
+                ->get();
             $totalLangkah = $langkahSemua->count();
             $salahLangkah = $langkahSemua->where('status_benar', false)->count();
             $persenSalah = $totalLangkah > 0 ? round(($salahLangkah / $totalLangkah) * 100, 1) : 0;
@@ -131,7 +134,10 @@ class AgregasiGuruService
             // Rincian per soal
             $detailSoal = [];
             foreach ($kuis->soalKuis as $soal) {
-                $langkahSoal = LangkahKuis::where('soal_kuis_id', $soal->id)->get();
+                $langkahSoal = LangkahKuis::where('soal_kuis_id', $soal->id)
+                    ->whereIn('sesi_kuis_id', $sesiList->pluck('id'))
+                    ->where('dikumpulkan', false)
+                    ->get();
                 $tot = $langkahSoal->count();
                 $sal = $langkahSoal->where('status_benar', false)->count();
                 $pctSalah = $tot > 0 ? round(($sal / $tot) * 100, 1) : 0;

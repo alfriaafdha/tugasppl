@@ -67,15 +67,25 @@
                             <div style="background: var(--putih); border: 1px solid var(--abu-border); border-radius: var(--radius-sm); padding: 0.75rem; margin-top: 0.5rem; font-size: 0.825rem;">
                                 <div style="font-weight: 700; color: var(--teks-pudar); margin-bottom: 0.35rem;">Log Langkah Siswa:</div>
                                 <div style="display: flex; flex-direction: column; gap: 0.35rem;">
+                                    @php($langkahSaatIni = 1)
                                     @foreach($sesi->langkahKuis as $lk)
-                                        <div style="display: flex; align-items: center; justify-content: space-between; padding: 0.25rem 0.5rem; background: {{ $lk->apakah_ekuivalen ? 'var(--hijau-bg)' : 'var(--merah-bg)' }}; border-radius: 4px;">
-                                            <span>
-                                                Soal #{{ $lk->soalKuis->nomor ?? '?' }}: <code class="font-math" style="font-weight: 700;">{{ $lk->ekspresi_siswa }}</code>
-                                            </span>
-                                            <span style="font-size: 0.75rem; color: {{ $lk->apakah_ekuivalen ? 'var(--hijau-benar)' : 'var(--merah-salah)' }}; font-weight: 700;">
-                                                {{ $lk->apakah_ekuivalen ? 'Ekuivalen' : 'Salah' }}
-                                            </span>
+                                        <div style="padding: 0.55rem 0.65rem; background: {{ $lk->apakah_ekuivalen ? 'var(--hijau-bg)' : 'var(--merah-bg)' }}; border-radius: 4px;">
+                                            <div style="display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap;">
+                                                <strong style="color: var(--teks-utama);">
+                                                    Soal #{{ $lk->soalKuis->nomor ?? '?' }} · {{ $lk->dikumpulkan ? 'Jawaban akhir' : 'Langkah ' . $langkahSaatIni }}
+                                                </strong>
+                                                <span style="display: flex; align-items: center; gap: .75rem;">
+                                                    <span style="color: var(--teks-pudar);"><i class="fas fa-clock"></i> {{ $lk->durasi_detik !== null ? gmdate('i\m s\s', $lk->durasi_detik) : 'Waktu belum tercatat' }}</span>
+                                                    <span style="font-size: 0.75rem; color: {{ $lk->apakah_ekuivalen ? 'var(--hijau-benar)' : 'var(--merah-salah)' }}; font-weight: 700;">
+                                                        {{ $lk->apakah_ekuivalen ? 'Benar' : 'Perlu ditinjau' }}
+                                                    </span>
+                                                </span>
+                                            </div>
+                                            <code class="font-math" style="display: inline-block; margin-top: .3rem; font-weight: 700; color: var(--teks-utama);">{{ $lk->ekspresi_siswa }}</code>
                                         </div>
+                                        @if(! $lk->dikumpulkan && $lk->apakah_ekuivalen)
+                                            @php($langkahSaatIni++)
+                                        @endif
                                     @endforeach
                                 </div>
                             </div>

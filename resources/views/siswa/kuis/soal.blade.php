@@ -14,9 +14,6 @@
                 <span style="color: var(--biru-utama); font-weight: 600;">Kuis (Percobaan ke-{{ $sesi->percobaan_ke }})</span>
             </div>
 
-            <button type="button" class="btn btn-secondary btn-buka-kamus" style="padding: 0.35rem 0.75rem; font-size: 0.8rem;">
-                <i class="fas fa-book-bookmark text-blue-600"></i> Kamus Istilah
-            </button>
         </div>
 
         <!-- Indikator 5 Soal Kuis -->
@@ -81,21 +78,18 @@
         <div id="daftar-baris-langkah" class="daftar-baris-langkah" @if($soal->mode !== 'langkah') style="display: none;" @endif>
             @php
                 $jumlahLangkahTerkunci = 0;
+                $langkahTampil = $langkahList->where('status_benar', true);
             @endphp
-            @forelse($langkahList as $idx => $lk)
+            @forelse($langkahTampil as $lk)
                 @php
                     $langkahTerkunci = $lk->apakah_ekuivalen && ! $lk->dikumpulkan;
                     if ($langkahTerkunci) $jumlahLangkahTerkunci++;
                 @endphp
-                <div class="baris-langkah-item {{ $lk->apakah_ekuivalen ? 'benar' : 'salah' }} {{ $lk->dikumpulkan ? 'dikumpulkan' : '' }}">
+                <div class="baris-langkah-item benar {{ $lk->dikumpulkan ? 'dikumpulkan' : '' }}">
                     <span class="baris-nomor">{{ $lk->dikumpulkan ? '↵' : ($langkahTerkunci ? $jumlahLangkahTerkunci : '↻') }}</span>
                     <span class="baris-ekspresi font-math">{{ $lk->ekspresi_siswa }}</span>
                     <span class="baris-status-icon">
-                        @if($lk->apakah_ekuivalen)
-                            <i class="fas fa-check-circle text-green-600" style="color: var(--hijau-benar);"></i>
-                        @else
-                            <i class="fas fa-times-circle text-red-500" style="color: var(--merah-salah);"></i>
-                        @endif
+                        <i class="fas fa-check-circle text-green-600" style="color: var(--hijau-benar);"></i>
                     </span>
                 </div>
             @empty
@@ -134,40 +128,16 @@
             </div>
         </div>
 
-        <!-- Navigasi Selanjutnya (Jika sudah dikumpulkan & bukan soal 5) -->
-        <div id="navigasi-selanjutnya" style="{{ ($sudahDikumpulkan && $soal->nomor < 5) ? 'display: flex;' : 'display: none;' }} justify-content: flex-end; margin-top: 1.25rem;">
-            <a href="{{ route('siswa.kuis.soal', ['sesi' => $sesi->id, 'nomor' => $soal->nomor + 1]) }}" class="btn btn-primary" style="text-decoration: none;">
-                Lanjut ke Soal {{ $soal->nomor + 1 }} <i class="fas fa-arrow-right"></i>
-            </a>
-        </div>
-
-        <!-- Kotak Selesai Kuis (Jika soal 5 sudah dikumpulkan) -->
-        <div id="box-selesai-kuis" style="{{ ($sudahDikumpulkan && $soal->nomor === 5) ? 'display: block;' : 'display: none;' }} background: var(--hijau-bg); border: 1px solid var(--hijau-border); padding: 1.5rem; border-radius: var(--radius-md); text-align: center; margin-top: 1.5rem;">
-            <div style="font-size: 2rem; color: var(--hijau-benar); margin-bottom: 0.5rem;">
-                <i class="fas fa-circle-check"></i>
-            </div>
-            <h4 style="font-size: 1.25rem; font-weight: 600; color: var(--hijau-benar); margin-bottom: 0.35rem;">
-                Selamat! Seluruh Soal Kuis Selesai!
-            </h4>
-            <p style="font-size: 0.875rem; color: var(--status-hijau-teks); margin-bottom: 1.25rem;">
-                Kamu telah menuntaskan kuis Sub-bab {{ chr(64 + $subBab->urutan) }}. Terus pertahankan semangat belajarmu!
-            </p>
-            <div style="display: flex; justify-content: center; gap: 0.75rem; flex-wrap: wrap;">
-                <a href="{{ route('siswa.subbab.show', $subBab->id) }}" class="btn btn-secondary" style="text-decoration: none;">
-                    Kembali ke Halaman Sub-bab
-                </a>
-                <a href="{{ route('dashboard') }}" class="btn btn-primary" style="text-decoration: none;">
-                    Ke Dasbor Utama
-                </a>
-            </div>
-        </div>
-
         @if(! $isReadOnly)
             <!-- Area Input Langkah Baru -->
             <div style="margin-top: 1.5rem;">
                 <label style="display: block; font-size: 0.85rem; font-weight: 700; color: var(--teks-utama); margin-bottom: 0.4rem;">
                     @if($soal->mode === 'langkah')
-                        <span id="label-input-langkah" data-langkah-berikutnya="{{ $jumlahLangkahBenar + 1 }}">Ketik langkah {{ $jumlahLangkahBenar + 1 }} dari {{ $soal->jumlah_langkah }}:</span>
+                        @if($semuaLangkahSelesai)
+                            <span id="label-input-langkah" data-langkah-berikutnya="{{ $soal->jumlah_langkah }}">Langkah {{ $soal->jumlah_langkah }} dari {{ $soal->jumlah_langkah }} selesai. Kumpulkan jawaban akhir.</span>
+                        @else
+                            <span id="label-input-langkah" data-langkah-berikutnya="{{ $jumlahLangkahBenar + 1 }}">Ketik langkah {{ $jumlahLangkahBenar + 1 }} dari {{ $soal->jumlah_langkah }}:</span>
+                        @endif
                     @else
                         Ketik jawaban:
                     @endif
@@ -198,12 +168,17 @@
 
         @endif
 
+        <!-- Navigasi selanjutnya berada tepat di bawah area jawaban. -->
+        <div id="navigasi-selanjutnya" style="{{ ($sudahDikumpulkan && $soal->nomor < 5) ? 'display: flex;' : 'display: none;' }} justify-content: flex-end; margin-top: 1.25rem;">
+            <a href="{{ route('siswa.kuis.soal', ['sesi' => $sesi->id, 'nomor' => $soal->nomor + 1]) }}" class="btn btn-primary" style="text-decoration: none;">
+                Lanjut ke Soal {{ $soal->nomor + 1 }} <i class="fas fa-arrow-right"></i>
+            </a>
+        </div>
+
     </div>
 
 </div>
 
-<!-- Modal Kamus Istilah -->
-@include('components.kamus-istilah', ['kamusIstilah' => $kamusIstilah])
 @endsection
 
 @push('skrip')
@@ -222,6 +197,7 @@
             initKuisWorksheet({
                 sesiId: {{ $sesi->id }},
                 nomorSoal: {{ $soal->nomor }},
+                hasilUrl: @json(route('siswa.kuis.hasil', $sesi)),
                 isReadOnly: {{ $isReadOnly ? 'true' : 'false' }}
             });
         }

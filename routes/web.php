@@ -44,6 +44,9 @@ Route::middleware(['auth', 'peran:siswa'])->group(function () {
     Route::get('/sesi/{sesi}/soal/{nomor}', [KuisController::class, 'soal'])
         ->name('siswa.kuis.soal');
 
+    Route::get('/sesi/{sesi}/hasil', [KuisController::class, 'hasil'])
+        ->name('siswa.kuis.hasil');
+
     Route::post('/sesi/{sesi}/soal/{nomor}/cek-step', [KuisController::class, 'cekStep'])
         ->name('siswa.kuis.cek-step');
 
@@ -54,7 +57,7 @@ Route::middleware(['auth', 'peran:siswa'])->group(function () {
     Route::post('/sesi/{sesi}/soal/{nomor}/hint', [HintController::class, 'mintaHint'])
         ->name('siswa.kuis.hint');
 
-    // Evaluasi Akhir (Terkunci sebelum progres 100%, Steril dari AI)
+    // Evaluasi Akhir tersedia untuk siswa dan steril dari AI.
     Route::middleware('evaluasi.terbuka')->group(function () {
         Route::get('/evaluasi', [EvaluasiController::class, 'index'])->name('siswa.evaluasi.index');
         Route::post('/evaluasi/mulai', [EvaluasiController::class, 'mulai'])->name('siswa.evaluasi.mulai');

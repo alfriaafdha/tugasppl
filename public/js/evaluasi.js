@@ -50,9 +50,20 @@ window.initEvaluasiClient = function (config) {
     document.querySelectorAll('.input-jawaban-evaluasi').forEach(input => {
         let timeout = null;
 
+        const bacaJawaban = () => {
+            const value = typeof input.getValue === 'function'
+                ? input.getValue('ascii-math')
+                : input.value;
+
+            return value.trim()
+                .replace(/[×·]/g, '*')
+                .replace(/[÷]/g, '/')
+                .replace(/[−–—]/g, '-');
+        };
+
         input.addEventListener('input', function () {
             const soalId = this.getAttribute('data-soal-id');
-            const val = this.value;
+            const val = bacaJawaban();
             const index = this.getAttribute('data-index');
             const navBtn = document.querySelector(`.nomor-soal-btn[data-index="${index}"]`);
 

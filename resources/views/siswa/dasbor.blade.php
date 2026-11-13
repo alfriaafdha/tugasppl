@@ -24,36 +24,11 @@
                 </p>
             </div>
 
-            <!-- Widget Persentase Progres -->
-            <div style="background-color: var(--abu-latar); padding: 1.25rem 1.75rem; border-radius: var(--radius-sm); text-align: center; min-width: 160px; border: 1px solid var(--abu-border);">
-                <div style="font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: var(--teks-pudar); letter-spacing: 0.05em;">Progres Bab 4</div>
-                <div style="font-size: 2.25rem; font-weight: 600; line-height: 1.1; margin: 0.25rem 0; color: var(--biru-utama);">
-                    {{ $persen }}%
-                </div>
-                <div style="font-size: 0.75rem; font-weight: 600; color: var(--teks-pudar);">
-                    @if($persen === 100)
-                        <span style="color: var(--hijau-benar); font-weight: 700;">Evaluasi Akhir Terbuka</span>
-                    @elseif($persen >= 67)
-                        <span>Sub-bab C Aktif</span>
-                    @elseif($persen >= 33)
-                        <span>Sub-bab B Aktif</span>
-                    @else
-                        <span>Sub-bab A Aktif</span>
-                    @endif
-                </div>
-            </div>
         </div>
     </div>
 
-    <!-- Ringkasan Statistik Belajar (4 Kartu Mini) -->
+    <!-- Ringkasan Statistik Belajar (3 Kartu Mini) -->
     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1rem; margin-bottom: 2rem;">
-        <div class="kartu" style="border-radius: var(--radius-sm); padding: 1rem 1.25rem;">
-            <div style="font-size: 0.75rem; font-weight: 700; color: var(--teks-pudar); text-transform: uppercase; margin-bottom: 0.25rem;">Ketuntasan Materi</div>
-            <div style="font-size: 1.35rem; font-weight: 600; color: var(--teks-utama);">
-                {{ (int)($persen / 33.33) }} / 3 <span style="font-size: 0.8rem; font-weight: 400; color: var(--teks-pudar);">Sub-bab</span>
-            </div>
-        </div>
-
         <div class="kartu" style="border-radius: var(--radius-sm); padding: 1rem 1.25rem;">
             <div style="font-size: 0.75rem; font-weight: 700; color: var(--teks-pudar); text-transform: uppercase; margin-bottom: 0.25rem;">Sesi Kuis Dicoba</div>
             <div style="font-size: 1.35rem; font-weight: 600; color: var(--teks-utama);">
@@ -88,9 +63,6 @@
                 </p>
             </div>
 
-            <button type="button" class="btn btn-secondary btn-buka-kamus" style="font-size: 0.8rem; padding: 0.45rem 0.85rem;">
-                <i class="fas fa-book-bookmark text-blue-600"></i> Kamus Istilah Aljabar
-            </button>
         </div>
 
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.25rem;">

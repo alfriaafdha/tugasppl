@@ -66,11 +66,16 @@ class KuisService
      */
     public function bolehAksesSoal(SesiKuis $sesi, int $nomorSoal): bool
     {
+        if ($nomorSoal < 1 || $nomorSoal > 5) {
+            return false;
+        }
+
         if ($sesi->status === 'selesai') {
             return true; // Mode baca-saja
         }
 
-        return $nomorSoal === $this->nomorSoalAktif($sesi);
+        // Siswa boleh membuka kembali soal yang sudah terbuka, tetapi belum soal berikutnya.
+        return $nomorSoal <= $this->nomorSoalAktif($sesi);
     }
 
     /** Benar saat batas langkah tercapai atau jawaban akhir sudah dikunci. */
@@ -84,6 +89,11 @@ class KuisService
             ->where('soal_kuis_id', $soal->id)
             ->where('status_benar', true)
             ->where('dikumpulkan', false);
+
+        // Nilai setiap baris substitusi ekuivalen dengan hasil akhir, jadi gunakan jumlah langkah.
+        if ($soal->tipe === 'substitusi' && $soal->jumlah_langkah !== null) {
+            return (clone $langkahBenar)->count() >= $soal->jumlah_langkah;
+        }
 
         if ($soal->jumlah_langkah !== null && (clone $langkahBenar)->count() >= $soal->jumlah_langkah) {
             return true;
@@ -109,7 +119,7 @@ class KuisService
      *
      * @return array{benar: bool, pesan: string, langkah_id?: int}
      */
-    public function cekStep(SesiKuis $sesi, SoalKuis $soal, string $inputEkspresi): array
+    public function cekStep(SesiKuis $sesi, SoalKuis $soal, string $inputEkspresi, int $durasiDetik = 0): array
     {
         if ($this->langkahSudahSelesai($sesi, $soal)) {
             return [
@@ -140,6 +150,33 @@ class KuisService
         $nomorBaris = (int) (LangkahKuis::where('sesi_kuis_id', $sesi->id)
             ->where('soal_kuis_id', $soal->id)
             ->max('nomor_baris') ?? 0) + 1;
+
+        // Setiap langkah yang benar harus benar-benar membawa pekerjaan maju.
+        // Checker ekuivalensi saja akan menerima ekspresi yang sama berulang kali.
+        $inputRingkas = preg_replace('/\s+/', '', str_replace(['×', '·', '÷', '−', '–', '—'], ['*', '*', '/', '-', '-', '-'], $inputEkspresi));
+        $sebelumnyaRingkas = preg_replace('/\s+/', '', str_replace(['×', '·', '÷', '−', '–', '—'], ['*', '*', '/', '-', '-', '-'], (string) $langkahSebelumnya));
+        $langkahTidakBerubah = $soal->tipe === 'substitusi'
+            ? $inputRingkas === $sebelumnyaRingkas
+            : CekEkuivalen::apakahEkuivalen($inputEkspresi, (string) $langkahSebelumnya, $soal->variabel_array);
+
+        if ($langkahTidakBerubah) {
+            $langkah = LangkahKuis::create([
+                'sesi_kuis_id' => $sesi->id,
+                'soal_kuis_id' => $soal->id,
+                'nomor_baris' => $nomorBaris,
+                'input_ekspresi' => $inputEkspresi,
+                'status_benar' => false,
+                'dikumpulkan' => false,
+                'durasi_detik' => max(0, $durasiDetik),
+                'dibuat_pada' => now(),
+            ]);
+
+            return [
+                'benar' => false,
+                'pesan' => 'Langkah ini sama dengan langkah sebelumnya. Tulis langkah berikutnya yang mengubah atau menyederhanakan bentuk tersebut.',
+                'langkah_id' => $langkah->id,
+            ];
+        }
 
         try {
             $isBenar = false;
@@ -192,6 +229,7 @@ class KuisService
                 'input_ekspresi' => $inputEkspresi,
                 'status_benar' => $isBenar,
                 'dikumpulkan' => false,
+                'durasi_detik' => max(0, $durasiDetik),
                 'dibuat_pada' => now(),
             ]);
 
@@ -219,6 +257,7 @@ class KuisService
                 'input_ekspresi' => $inputEkspresi,
                 'status_benar' => false,
                 'dikumpulkan' => false,
+                'durasi_detik' => max(0, $durasiDetik),
                 'dibuat_pada' => now(),
             ]);
 
@@ -234,7 +273,7 @@ class KuisService
      *
      * @return array{sukses: bool, cocok: bool, kuis_selesai: bool, pembahasan: ?string, next_nomor: ?int}
      */
-    public function kumpulkanSoal(SesiKuis $sesi, SoalKuis $soal, string $inputAkhir): array
+    public function kumpulkanSoal(SesiKuis $sesi, SoalKuis $soal, string $inputAkhir, int $durasiDetik = 0): array
     {
         $inputAkhir = trim($inputAkhir);
 
@@ -278,6 +317,7 @@ class KuisService
             'status_benar' => $cocok,
             'dikumpulkan' => true,
             'cocok_jawaban_akhir' => $cocok,
+            'durasi_detik' => max(0, $durasiDetik),
             'dibuat_pada' => now(),
         ]);
 

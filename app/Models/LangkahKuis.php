@@ -20,6 +20,7 @@ class LangkahKuis extends Model
         'status_benar',
         'dikumpulkan',
         'cocok_jawaban_akhir',
+        'durasi_detik',
         'dibuat_pada',
     ];
 
@@ -30,6 +31,7 @@ class LangkahKuis extends Model
             'status_benar' => 'boolean',
             'dikumpulkan' => 'boolean',
             'cocok_jawaban_akhir' => 'boolean',
+            'durasi_detik' => 'integer',
             'dibuat_pada' => 'datetime',
         ];
     }

@@ -24,8 +24,10 @@
 
     @yield('konten')
 
-    <!-- Modal Kamus Istilah (Global) -->
-    @include('components.kamus-istilah')
+    @unless(request()->routeIs('siswa.kuis.*'))
+        <!-- Modal Kamus Istilah (Global) -->
+        @include('components.kamus-istilah')
+    @endunless
 
     <!-- KaTeX JS & Auto-render -->
     <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
@@ -51,7 +53,9 @@
 
     <!-- Skrip Utilitas -->
     <script src="{{ asset('js/util-fetch.js') }}"></script>
-    <script src="{{ asset('js/kamus-istilah.js') }}"></script>
+    @unless(request()->routeIs('siswa.kuis.*'))
+        <script src="{{ asset('js/kamus-istilah.js') }}"></script>
+    @endunless
     @stack('scripts')
     @stack('skrip')
 </body>

@@ -73,11 +73,9 @@ class ProgresService
         );
     }
 
-    /**
-     * Memeriksa apakah Evaluasi Akhir sudah terbuka (hanya pada progres 100%)
-     */
+    /** Evaluasi Akhir tersedia tanpa syarat progres sub-bab. */
     public function evaluasiTerbuka(Pengguna $pengguna): bool
     {
-        return $this->persenProgres($pengguna) >= 100;
+        return true;
     }
 }

@@ -71,6 +71,10 @@ class KuisController extends Controller
             abort(403, 'Anda tidak memiliki akses ke sesi kuis ini.');
         }
 
+        if ($sesi->status === 'selesai') {
+            return redirect()->route('siswa.kuis.hasil', $sesi);
+        }
+
         // Validasi urutan soal: soal n+1 terkunci sampai soal n dikumpulkan
         if (! $this->kuisService->bolehAksesSoal($sesi, $nomor)) {
             $nomorAktif = $this->kuisService->nomorSoalAktif($sesi);
@@ -100,8 +104,6 @@ class KuisController extends Controller
 
         $subBab = $sesi->kuis->subBab;
         $persen = $this->progresService->persenProgres($siswa);
-        $kamusIstilah = require database_path('seeders/data/kamus-istilah.php');
-
         return view('siswa.kuis.soal', compact(
             'siswa',
             'persen',
@@ -115,9 +117,45 @@ class KuisController extends Controller
             'jumlahLangkahBenar',
             'semuaLangkahSelesai',
             'sudahDikumpulkan',
-            'isReadOnly',
-            'kamusIstilah'
+            'isReadOnly'
         ));
+    }
+
+    /** Menampilkan umpan balik setelah seluruh soal kuis selesai dikumpulkan. */
+    public function hasil(SesiKuis $sesi): View|RedirectResponse
+    {
+        if ($sesi->pengguna_id !== Auth::id()) {
+            abort(403, 'Anda tidak memiliki akses ke sesi kuis ini.');
+        }
+
+        if ($sesi->status !== 'selesai') {
+            return redirect()->route('siswa.kuis.soal', [
+                'sesi' => $sesi->id,
+                'nomor' => $this->kuisService->nomorSoalAktif($sesi),
+            ]);
+        }
+
+        $sesi->load('kuis.subBab');
+        $soalList = SoalKuis::where('kuis_id', $sesi->kuis_id)->orderBy('nomor')->get();
+        $hasilSoal = $soalList->map(function (SoalKuis $soal) use ($sesi) {
+            $barisKumpulan = LangkahKuis::where('sesi_kuis_id', $sesi->id)
+                ->where('soal_kuis_id', $soal->id)
+                ->where('dikumpulkan', true)
+                ->latest('nomor_baris')
+                ->first();
+
+            return [
+                'soal' => $soal,
+                'jawaban' => $barisKumpulan?->input_ekspresi,
+                'benar' => (bool) ($barisKumpulan?->cocok_jawaban_akhir ?? false),
+            ];
+        });
+        $jumlahBenar = $hasilSoal->where('benar', true)->count();
+        $nilai = (int) round(($jumlahBenar / max($soalList->count(), 1)) * 100);
+        $subBab = $sesi->kuis->subBab;
+        $persen = $this->progresService->persenProgres(Auth::user());
+
+        return view('siswa.kuis.hasil', compact('sesi', 'hasilSoal', 'jumlahBenar', 'nilai', 'subBab', 'persen'));
     }
 
     /**
@@ -125,6 +163,10 @@ class KuisController extends Controller
      */
     public function cekStep(Request $request, SesiKuis $sesi, int $nomor): JsonResponse
     {
+        $validated = $request->validate([
+            'ekspresi' => ['required', 'string', 'max:255'],
+            'durasi_detik' => ['nullable', 'integer', 'min:0', 'max:86400'],
+        ]);
         $siswa = Auth::user();
         if ($sesi->pengguna_id !== $siswa->id) {
             return response()->json(['benar' => false, 'pesan' => 'Akses sesi ditolak.'], 403);
@@ -148,9 +190,10 @@ class KuisController extends Controller
                 'pesan' => 'Jawaban akhir sudah tercapai. Kumpulkan jawabanmu untuk melanjutkan.',
             ], 422);
         }
-        $ekspresi = (string) $request->input('ekspresi', '');
+        $ekspresi = (string) $validated['ekspresi'];
+        $durasiDetik = (int) ($validated['durasi_detik'] ?? 0);
 
-        $hasil = $this->kuisService->cekStep($sesi, $soal, $ekspresi);
+        $hasil = $this->kuisService->cekStep($sesi, $soal, $ekspresi, $durasiDetik);
 
         return response()->json($hasil);
     }
@@ -160,6 +203,10 @@ class KuisController extends Controller
      */
     public function kumpul(Request $request, SesiKuis $sesi, int $nomor): JsonResponse
     {
+        $validated = $request->validate([
+            'jawaban_akhir' => ['required', 'string', 'max:255'],
+            'durasi_detik' => ['nullable', 'integer', 'min:0', 'max:86400'],
+        ]);
         $siswa = Auth::user();
         if ($sesi->pengguna_id !== $siswa->id) {
             return response()->json(['sukses' => false, 'pesan' => 'Akses sesi ditolak.'], 403);
@@ -173,9 +220,10 @@ class KuisController extends Controller
         if ($nomor !== $this->kuisService->nomorSoalAktif($sesi)) {
             return response()->json(['sukses' => false, 'pesan' => 'Kerjakan soal yang sedang terbuka terlebih dahulu.'], 422);
         }
-        $jawabanAkhir = (string) $request->input('jawaban_akhir', '');
+        $jawabanAkhir = (string) $validated['jawaban_akhir'];
+        $durasiDetik = (int) ($validated['durasi_detik'] ?? 0);
 
-        $hasil = $this->kuisService->kumpulkanSoal($sesi, $soal, $jawabanAkhir);
+        $hasil = $this->kuisService->kumpulkanSoal($sesi, $soal, $jawabanAkhir, $durasiDetik);
 
         return response()->json($hasil);
     }
