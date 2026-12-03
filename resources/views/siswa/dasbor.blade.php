@@ -66,7 +66,7 @@
         </div>
 
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.25rem;">
-            @foreach($daftarSubBab as $item)
+            @forelse($daftarSubBab as $item)
                 @php
                     $huruf = chr(64 + $item['urutan']);
                 @endphp
@@ -131,7 +131,18 @@
                         @endif
                     </div>
                 </div>
-            @endforeach
+            @empty
+                <div class="kartu" style="grid-column: 1 / -1; padding: 2rem; text-align: center; border: 1px dashed var(--abu-border); border-radius: var(--radius-sm); background-color: var(--putih);">
+                    <i class="fas fa-book-open" style="font-size: 2.25rem; color: var(--biru-utama); margin-bottom: 0.75rem;"></i>
+                    <h4 style="font-weight: 600; font-size: 1.1rem; color: var(--teks-utama); margin: 0 0 0.5rem;">Materi Sedang Disiapkan</h4>
+                    <p style="color: var(--teks-pudar); font-size: 0.875rem; margin: 0 0 1.25rem; max-width: 500px; margin-inline: auto;">
+                        Data 3 Sub-Bab materi Aljabar (Unsur-Unsur, Operasi, dan Pemodelan) sedang disiapkan. Silakan klik tombol di bawah untuk memuat materi secara otomatis.
+                    </p>
+                    <a href="{{ route('dashboard') }}" class="btn btn-primary" style="text-decoration: none; display: inline-flex; align-items: center; gap: 0.5rem;">
+                        <i class="fas fa-rotate-right"></i> Muat Ulang Halaman
+                    </a>
+                </div>
+            @endforelse
         </div>
     </div>
 

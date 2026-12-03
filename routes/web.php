@@ -30,7 +30,16 @@ Route::middleware(['auth', 'peran:siswa'])->group(function () {
     Route::get('/dashboard', [DasborSiswaController::class, 'index'])->name('dashboard');
     Route::get('/siswa/dasbor', [DasborSiswaController::class, 'index'])->name('siswa.dasbor');
 
-    // Akses semua materi dibuka sementara untuk pengetesan.
+    // Rute /materi langsung mengarahkan ke Sub-Bab pertama
+    Route::get('/materi', function () {
+        $subBab = \App\Models\SubBab::orderBy('urutan')->first();
+        if ($subBab) {
+            return redirect()->route('siswa.subbab.show', $subBab->id);
+        }
+        return redirect()->route('dashboard');
+    })->name('materi');
+
+    // Akses materi per sub-bab
     Route::get('/sub-bab/{subBab}', [SubBabController::class, 'show'])
         ->name('siswa.subbab.show');
 

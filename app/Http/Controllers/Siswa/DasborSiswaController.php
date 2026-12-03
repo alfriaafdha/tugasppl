@@ -17,6 +17,18 @@ class DasborSiswaController extends Controller
     public function index(): View
     {
         $siswa = Auth::user();
+
+        // Pastikan materi ter-seed jika tabel masih kosong
+        if (SubBab::count() === 0) {
+            try {
+                (new \Database\Seeders\SubBabSeeder())->run();
+                (new \Database\Seeders\KuisSeeder())->run();
+                (new \Database\Seeders\SoalEvaluasiSeeder())->run();
+            } catch (\Throwable $e) {
+                // Abaikan kesalahan
+            }
+        }
+
         $persen = $this->progresService->persenProgres($siswa);
         $evaluasiTerbuka = $this->progresService->evaluasiTerbuka($siswa);
 

@@ -63,7 +63,7 @@
             <!-- Daftar 3 Sub-Bab Berurutan -->
             <div class="sidebar-section-title">Materi & Kuis Sub-Bab</div>
             <ul class="nav-list">
-                @foreach($subBabsSidebar as $sb)
+                @forelse($subBabsSidebar as $sb)
                     @php
                         $isOpen = true;
                         $isDone = (bool) $user->progresSiswa()->where('sub_bab_id', $sb->id)->where('status_tuntas', true)->exists();
@@ -92,7 +92,11 @@
                             </div>
                         @endif
                     </li>
-                @endforeach
+                @empty
+                    <li style="padding: 0.5rem 0.75rem; font-size: 0.75rem; color: var(--teks-pudar);">
+                        <em>Memuat materi...</em>
+                    </li>
+                @endforelse
             </ul>
 
             <!-- Evaluasi Akhir (Terkunci jika belum 100%) -->
