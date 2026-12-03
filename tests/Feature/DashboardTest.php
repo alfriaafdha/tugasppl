@@ -55,7 +55,7 @@ class DashboardTest extends TestCase
         $response = $this->get('/dashboard');
         $response->assertStatus(200);
         $response->assertSee('Terkunci');
-        $response->assertSee('Selesaikan Sub-bab');
+        $response->assertSee('Selesaikan 3 Materi Lagi');
     }
 
     public function test_dasbor_siswa_evaluasi_terbuka_saat_100_persen(): void
@@ -83,11 +83,11 @@ class DashboardTest extends TestCase
 
         $response = $this->get('/guru');
         $response->assertStatus(200);
-        $response->assertSee('Selamat Datang, ' . $guru->nama);
-        $response->assertSee('Total Siswa Terdaftar');
-        $response->assertSee('Rata-rata Progres Kelas');
-        $response->assertSee('Tuntas Seluruh Sub-bab');
-        $response->assertSee('Lulus Evaluasi Akhir');
+        $response->assertSee('Progres belajar siswa');
+        $response->assertSee('Jumlah siswa');
+        $response->assertSee('Progres rata-rata');
+        $response->assertSee('Menyelesaikan semua sub-bab');
+        $response->assertSee('Lulus evaluasi');
 
         // Pastikan nama-nama siswa tampil di tabel
         $siswaList = Pengguna::where('peran', 'siswa')->get();

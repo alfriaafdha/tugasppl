@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\SubBab;
 use App\Services\Progres\ProgresService;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class DasborSiswaController extends Controller
@@ -31,21 +32,26 @@ class DasborSiswaController extends Controller
 
         $persen = $this->progresService->persenProgres($siswa);
         $evaluasiTerbuka = $this->progresService->evaluasiTerbuka($siswa);
+        $jumlahMateriTersisa = $this->progresService->jumlahMateriTersisa($siswa);
 
         $subBabs = SubBab::with(['kuis', 'progresSiswa' => function ($q) use ($siswa) {
             $q->where('pengguna_id', $siswa->id);
         }])->orderBy('urutan')->get();
 
-        $daftarSubBab = $subBabs->map(function ($sb) use ($siswa) {
-            $progres = $sb->progresSiswa->first();
-            $tuntas = (bool) ($progres && $progres->status_tuntas);
+        $daftarSubBab = $subBabs->map(function ($sb) use ($siswa, $subBabs) {
+            $ringkasan = $this->progresService->ringkasanSubBab($siswa, $sb);
+            $materiSebelumnya = $subBabs->where('urutan', '<', $sb->urutan)->sortByDesc('urutan')->first();
             return [
                 'model' => $sb,
                 'id' => $sb->id,
                 'urutan' => $sb->urutan,
                 'judul' => $sb->judul,
-                'status_tuntas' => $tuntas,
-                'status_terbuka' => true,
+                'deskripsi' => Str::limit(trim(strip_tags(Str::markdown($sb->teks_materi ?? ''))), 150),
+                'status_tuntas' => $ringkasan['tuntas'],
+                'status_terbuka' => $ringkasan['terbuka'],
+                'status' => $ringkasan['status'],
+                'persen' => $ringkasan['persen'],
+                'materi_sebelumnya' => $materiSebelumnya?->judul ?? 'materi sebelumnya',
                 'kuis_id' => $sb->kuis?->id,
             ];
         });
@@ -63,6 +69,7 @@ class DasborSiswaController extends Controller
             'persen',
             'daftarSubBab',
             'evaluasiTerbuka',
+            'jumlahMateriTersisa',
             'riwayatEvaluasi',
             'kamusIstilah',
             'totalSesi',

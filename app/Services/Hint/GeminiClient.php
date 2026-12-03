@@ -15,7 +15,7 @@ class GeminiClient
     public function __construct()
     {
         $this->apiKey = config('aljabarlearn.gemini.api_key', '');
-        $this->model = config('aljabarlearn.gemini.model', 'gemini-1.5-flash');
+        $this->model = config('aljabarlearn.gemini.model', 'gemini-3.8-flash');
         $this->timeout = config('aljabarlearn.gemini.timeout', 6);
     }
 
@@ -64,8 +64,9 @@ class GeminiClient
             Log::warning('Gemini API returned error: ' . $response->status() . ' - ' . $response->body());
             return null;
         } catch (Throwable $e) {
-            Log::warning('Gemini API call failed: ' . $e->getMessage());
+            Log::warning('Gemini hint request failed: ' . get_class($e));
             return null;
         }
     }
+
 }

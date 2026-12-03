@@ -161,9 +161,9 @@ class KuisService
         // Checker ekuivalensi saja akan menerima ekspresi yang sama berulang kali.
         $inputRingkas = preg_replace('/\s+/', '', str_replace(['×', '·', '÷', '−', '–', '—'], ['*', '*', '/', '-', '-', '-'], $inputEkspresi));
         $sebelumnyaRingkas = preg_replace('/\s+/', '', str_replace(['×', '·', '÷', '−', '–', '—'], ['*', '*', '/', '-', '-', '-'], (string) $langkahSebelumnya));
-        $langkahTidakBerubah = $soal->tipe === 'substitusi'
-            ? $inputRingkas === $sebelumnyaRingkas
-            : CekEkuivalen::apakahEkuivalen($inputEkspresi, (string) $langkahSebelumnya, $soal->variabel_array);
+        // Ekuivalensi dipakai untuk memeriksa kebenaran langkah, bukan untuk
+        // mendeteksi pengulangan. Langkah yang benar memang harus ekuivalen.
+        $langkahTidakBerubah = $inputRingkas === $sebelumnyaRingkas;
 
         if ($langkahTidakBerubah) {
             $langkah = LangkahKuis::create([
@@ -337,10 +337,16 @@ class KuisService
             ->distinct('soal_kuis_id')
             ->count('soal_kuis_id');
 
+        $totalSoalKuis = SoalKuis::where('kuis_id', $sesi->kuis_id)->count();
+        $jumlahSoalBenar = LangkahKuis::where('sesi_kuis_id', $sesi->id)
+            ->where('dikumpulkan', true)
+            ->where('cocok_jawaban_akhir', true)
+            ->distinct('soal_kuis_id')
+            ->count('soal_kuis_id');
         $kuisSelesai = false;
 
-        // Bila soal nomor 5 sudah dikumpulkan -> Kuis selesai!
-        if ($cocok && ($soal->nomor === 5 || $sesi->jumlah_soal_dikumpulkan >= 5)) {
+        // Satu materi tuntas hanya setelah semua soal pada kuis database dijawab benar.
+        if ($cocok && $totalSoalKuis > 0 && $jumlahSoalBenar >= $totalSoalKuis) {
             $sesi->status = 'selesai';
             $sesi->waktu_selesai = now();
             $durasi = $sesi->waktu_mulai ? $sesi->waktu_mulai->diffInSeconds(now()) : 0;

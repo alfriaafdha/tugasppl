@@ -62,6 +62,45 @@
                             </div>
                         </div>
 
+                        @if(!empty($ringkasan_penguasaan[$sesi->id]))
+                            <div style="background: var(--putih); border: 1px solid var(--abu-border); border-radius: var(--radius-sm); padding: .85rem 1rem; margin: .75rem 0;">
+                                <strong style="color: var(--teks-utama);"><i class="fas fa-chart-pie" style="color: var(--biru-utama);"></i> Ringkasan Penguasaan Materi</strong>
+                                @php
+                                    $hasilSubbab = $ringkasan_subbab[$sesi->id];
+                                @endphp
+                                <p style="margin: .55rem 0 0; color: var(--teks-utama); font-size: .875rem;">
+                                    <strong>{{ $siswa->nama }}</strong>
+                                    @if($hasilSubbab['jumlah_soal'] === 0)
+                                        belum memiliki soal yang dapat dinilai pada subbab {{ $hasilSubbab['judul'] }}.
+                                    @elseif($hasilSubbab['dijawab'] < $hasilSubbab['jumlah_soal'])
+                                        telah menjawab {{ $hasilSubbab['dijawab'] }} dari {{ $hasilSubbab['jumlah_soal'] }} soal pada subbab {{ $hasilSubbab['judul'] }} dengan {{ $hasilSubbab['benar'] }} jawaban benar. Data belum lengkap untuk menyimpulkan penguasaan seluruh subbab.
+                                    @elseif($hasilSubbab['status'] === 'Belum menguasai')
+                                        belum menguasai materi subbab {{ $hasilSubbab['judul'] }} berdasarkan hasil kuis ini ({{ $hasilSubbab['benar'] }} dari {{ $hasilSubbab['jumlah_soal'] }} jawaban benar).
+                                    @elseif($hasilSubbab['status'] === 'Perlu latihan')
+                                        masih perlu berlatih materi subbab {{ $hasilSubbab['judul'] }} berdasarkan hasil kuis ini ({{ $hasilSubbab['benar'] }} dari {{ $hasilSubbab['jumlah_soal'] }} jawaban benar).
+                                    @else
+                                        menjawab {{ $hasilSubbab['benar'] }} dari {{ $hasilSubbab['jumlah_soal'] }} soal dengan benar pada materi subbab {{ $hasilSubbab['judul'] }}.
+                                    @endif
+                                </p>
+                                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: .6rem; margin-top: .65rem;">
+                                    @foreach($ringkasan_penguasaan[$sesi->id] as $ringkasan)
+                                        <div style="padding: .65rem; background: var(--abu-latar); border-radius: 6px; font-size: .82rem;">
+                                            <strong>{{ $ringkasan['topik'] }}</strong><br>
+                                            <span>Soal {{ $ringkasan['nomor_soal'] }}:</span>
+                                            @if($ringkasan['status'] === 'Belum cukup data')
+                                                <span>Belum cukup data ({{ $ringkasan['total'] }}/{{ $ringkasan['jumlah_soal'] }} soal dijawab; {{ $ringkasan['benar'] }} benar).</span>
+                                            @else
+                                                <span>{{ $ringkasan['status'] }} ({{ $ringkasan['benar'] }}/{{ $ringkasan['total'] }} benar)</span>
+                                            @endif
+                                            @if($ringkasan['langkah_salah'] > 0)
+                                                <div style="color: var(--teks-pudar);">{{ $ringkasan['langkah_salah'] }} langkah keliru perlu ditinjau.</div>
+                                            @endif
+                                        </div>
+                                    @endforeach
+                                </div>
+                            </div>
+                        @endif
+
                         <!-- Langkah Pengerjaan Siswa -->
                         @if($sesi->langkahKuis->isNotEmpty())
                             <div style="background: var(--putih); border: 1px solid var(--abu-border); border-radius: var(--radius-sm); padding: 0.75rem; margin-top: 0.5rem; font-size: 0.825rem;">
@@ -97,6 +136,7 @@
             </div>
         @endif
     </div>
+
 
     <!-- Riwayat Evaluasi Akhir -->
     <div class="kartu">

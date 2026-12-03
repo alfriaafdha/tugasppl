@@ -15,6 +15,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'peran' => \App\Http\Middleware\PeranMiddleware::class,
             'subbab.terbuka' => \App\Http\Middleware\SubBabTerbuka::class,
             'evaluasi.terbuka' => \App\Http\Middleware\EvaluasiTerbuka::class,
+            'admin' => \App\Http\Middleware\AdminMiddleware::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

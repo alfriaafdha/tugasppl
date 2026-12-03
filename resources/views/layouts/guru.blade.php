@@ -52,9 +52,6 @@
                 </li>
             </ul>
 
-            <div style="padding: 1rem; background-color: var(--abu-latar); border-radius: var(--radius-md); border: 1px solid var(--abu-border); font-size: 0.75rem; color: var(--teks-pudar); line-height: 1.45;">
-                <i class="fas fa-info-circle text-blue-600"></i> Dasbor ini bersifat <strong>baca-saja</strong> untuk melihat durasi, progres, dan kesalahan langkah siswa guna mendiagnosis materi yang sulit.
-            </div>
         </div>
 
         <!-- Tombol Keluar -->

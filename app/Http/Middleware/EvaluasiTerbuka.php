@@ -22,9 +22,10 @@ class EvaluasiTerbuka
         }
 
         if (! $this->progresService->evaluasiTerbuka($user)) {
+            $sisa = $this->progresService->jumlahMateriTersisa($user);
             return redirect('/dashboard')->with(
                 'error',
-                'Evaluasi Akhir masih terkunci. Tuntaskan semua 3 sub-bab materi dan kuisnya terlebih dahulu (progres 100%).'
+                "Evaluasi Akhir Belum Terbuka. Selesaikan {$sisa} materi yang tersisa terlebih dahulu."
             );
         }
 

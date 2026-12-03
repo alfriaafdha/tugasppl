@@ -4,6 +4,7 @@
     $user = Auth::user();
     $subBabsSidebar = \App\Models\SubBab::orderBy('urutan')->get();
     $progresService = app(\App\Services\Progres\ProgresService::class);
+    $progresService->pastikanProgressSiswa($user);
     $persenSidebar = $progresService->persenProgres($user);
     $evaluasiTerbukaSidebar = $progresService->evaluasiTerbuka($user);
 @endphp
@@ -65,7 +66,7 @@
             <ul class="nav-list">
                 @forelse($subBabsSidebar as $sb)
                     @php
-                        $isOpen = true;
+                        $isOpen = $progresService->subBabTerbuka($user, $sb);
                         $isDone = (bool) $user->progresSiswa()->where('sub_bab_id', $sb->id)->where('status_tuntas', true)->exists();
                         $isCurrent = request()->is("sub-bab/{$sb->id}*") || (isset($subBab) && $subBab->id === $sb->id);
                     @endphp
@@ -131,6 +132,17 @@
                     </button>
                 </div>
             @endunless
+
+            <ul class="nav-list" style="margin-top:1.5rem;">
+                <li>
+                    <a href="{{ route('siswa.hint.riwayat') }}" class="nav-item-link {{ request()->routeIs('siswa.hint.*') ? 'aktif' : '' }}">
+                        <span style="display:flex;align-items:center;gap:.65rem;">
+                            <i class="fas fa-coins" style="width:18px;color:var(--biru-utama);"></i>
+                            <span>Riwayat Hint</span>
+                        </span>
+                    </a>
+                </li>
+            </ul>
         </div>
 
         <!-- Tombol Keluar -->

@@ -172,7 +172,7 @@ class AgregasiGuruService
      */
     public function detailSiswa(Pengguna $siswa): array
     {
-        $sesiList = SesiKuis::with(['kuis.subBab', 'langkahKuis.soalKuis'])
+        $sesiList = SesiKuis::with(['kuis.subBab', 'kuis.soalKuis', 'langkahKuis.soalKuis'])
             ->where('pengguna_id', $siswa->id)
             ->orderByDesc('id')
             ->get();
@@ -184,6 +184,79 @@ class AgregasiGuruService
             'progres' => $this->progresService->persenProgres($siswa),
             'sesi_kuis' => $sesiList,
             'evaluasi_akhir' => $evaluasiList,
+            'ringkasan_penguasaan' => $this->ringkasanPenguasaan($sesiList),
+            'ringkasan_subbab' => $this->ringkasanSubbab($sesiList),
         ];
+    }
+
+    /** Ringkasan berbasis hasil jawaban per subtopik untuk tiap percobaan kuis. */
+    private function ringkasanPenguasaan($sesiList): array
+    {
+        $kkm = (int) config('aljabarlearn.kkm_evaluasi', 65);
+        $hasil = [];
+        foreach ($sesiList as $sesi) {
+            $kelompok = [];
+            foreach ($sesi->kuis?->soalKuis ?? [] as $soal) {
+                $topik = trim((string) $soal->subtopik) ?: 'Materi umum';
+                $baris = $sesi->langkahKuis->where('soal_kuis_id', $soal->id);
+                $jawabanAkhir = $baris->where('dikumpulkan', true)->last();
+                $data = $kelompok[$topik] ?? ['topik' => $topik, 'nomor_soal' => [], 'benar' => 0, 'total' => 0, 'jumlah_soal' => 0, 'langkah_salah' => 0];
+                $data['nomor_soal'][] = $soal->nomor;
+                $data['jumlah_soal']++;
+                if ($jawabanAkhir) {
+                    $data['total']++;
+                    $data['benar'] += $jawabanAkhir->cocok_jawaban_akhir ? 1 : 0;
+                }
+                $data['langkah_salah'] += $baris->where('dikumpulkan', false)->where('status_benar', false)->count();
+                $kelompok[$topik] = $data;
+            }
+            foreach ($kelompok as &$data) {
+                $data['persen'] = $data['total'] ? (int) round($data['benar'] / $data['total'] * 100) : null;
+                $lengkap = $data['total'] === $data['jumlah_soal'];
+                $data['status'] = ! $lengkap ? 'Belum cukup data' : ($data['persen'] >= $kkm ? 'Menguasai' : ($data['persen'] >= 50 ? 'Perlu latihan' : 'Belum menguasai'));
+                $data['nomor_soal'] = implode(', ', $data['nomor_soal']);
+            }
+            unset($data);
+            $hasil[$sesi->id] = array_values($kelompok);
+        }
+
+        return $hasil;
+    }
+
+    /** Ringkasan manual per subbab; kesimpulan penguasaan hanya dibuat jika semua soal sudah dikumpulkan. */
+    private function ringkasanSubbab($sesiList): array
+    {
+        $kkm = (int) config('aljabarlearn.kkm_evaluasi', 65);
+        $hasil = [];
+        foreach ($sesiList as $sesi) {
+            $soalList = $sesi->kuis?->soalKuis ?? collect();
+            $jumlahSoal = $soalList->count();
+            $dijawab = 0;
+            $benar = 0;
+
+            foreach ($soalList as $soal) {
+                $jawabanAkhir = $sesi->langkahKuis
+                    ->where('soal_kuis_id', $soal->id)
+                    ->where('dikumpulkan', true)
+                    ->last();
+                if ($jawabanAkhir) {
+                    $dijawab++;
+                    $benar += $jawabanAkhir->cocok_jawaban_akhir ? 1 : 0;
+                }
+            }
+
+            $persen = $dijawab ? (int) round($benar / $dijawab * 100) : null;
+            $lengkap = $jumlahSoal > 0 && $dijawab === $jumlahSoal;
+            $hasil[$sesi->id] = [
+                'judul' => $sesi->kuis?->subBab?->judul ?? 'Materi subbab',
+                'jumlah_soal' => $jumlahSoal,
+                'dijawab' => $dijawab,
+                'benar' => $benar,
+                'persen' => $persen,
+                'status' => ! $lengkap ? 'Belum cukup data' : ($persen >= $kkm ? 'Menguasai' : ($persen >= 50 ? 'Perlu latihan' : 'Belum menguasai')),
+            ];
+        }
+
+        return $hasil;
     }
 }

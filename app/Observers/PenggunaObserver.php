@@ -4,6 +4,7 @@ namespace App\Observers;
 
 use App\Models\Pengguna;
 use App\Models\ProgresSiswa;
+use App\Models\KreditHint;
 use App\Models\SubBab;
 
 class PenggunaObserver
@@ -14,6 +15,11 @@ class PenggunaObserver
     public function created(Pengguna $pengguna): void
     {
         if ($pengguna->isSiswa()) {
+            KreditHint::firstOrCreate(
+                ['pengguna_id' => $pengguna->id],
+                ['gratis_sisa' => 3, 'berbayar_sisa' => 0]
+            );
+
             $subBabs = SubBab::orderBy('urutan')->get();
 
             foreach ($subBabs as $subBab) {

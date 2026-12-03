@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
@@ -15,6 +16,7 @@ class Pengguna extends Authenticatable
 
     protected $fillable = [
         'nama',
+        'username',
         'email',
         'kata_sandi',
         'peran',
@@ -50,9 +52,29 @@ class Pengguna extends Authenticatable
         return $this->hasMany(EvaluasiAkhir::class, 'pengguna_id');
     }
 
+    public function kreditHint(): HasOne
+    {
+        return $this->hasOne(KreditHint::class, 'pengguna_id');
+    }
+
+    public function penggunaanHint(): HasMany
+    {
+        return $this->hasMany(PenggunaanHint::class, 'pengguna_id');
+    }
+
+    public function transaksiHint(): HasMany
+    {
+        return $this->hasMany(TransaksiHint::class, 'pengguna_id');
+    }
+
     public function isGuru(): bool
     {
         return $this->peran === 'guru';
+    }
+
+    public function isAdmin(): bool
+    {
+        return $this->peran === 'admin';
     }
 
     public function isSiswa(): bool

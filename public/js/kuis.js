@@ -20,6 +20,8 @@ window.initKuisWorksheet = function (config) {
     const hasilKumpulan = document.getElementById('hasil-kumpulan');
     const daftarBaris = document.getElementById('daftar-baris-langkah');
     const labelInputLangkah = document.getElementById('label-input-langkah');
+    const modalHintHabis = document.getElementById('modal-hint-habis');
+    const ringkasanKreditHint = document.getElementById('ringkasan-kredit-hint');
 
     const bacaEkspresi = () => inputField
         ? inputField.getValue('ascii-math').trim().replace(/[×·]/g, '*').replace(/[÷]/g, '/').replace(/[−–—]/g, '-')
@@ -76,6 +78,11 @@ window.initKuisWorksheet = function (config) {
                 }
 
                 if (res.benar) {
+                    // Hapus pesan jawaban akhir yang salah sebelumnya setelah langkah baru benar.
+                    if (hasilKumpulan) {
+                        hasilKumpulan.style.display = 'none';
+                        hasilKumpulan.textContent = '';
+                    }
                     ekspresiBenarTerakhir = ekspresi;
                     inputField.setValue('');
                     const jumlahLangkah = Number(btnCekStep.dataset.jumlahLangkah || '0');
@@ -108,6 +115,7 @@ window.initKuisWorksheet = function (config) {
     // 2. Aksi Bantuan Petunjuk Sokratik
     if (btnHint) {
         btnHint.addEventListener('click', async function () {
+            if (btnHint.dataset.sudahDipakai === 'true') return;
             btnHint.disabled = true;
             btnHint.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Memuat...';
 
@@ -119,13 +127,87 @@ window.initKuisWorksheet = function (config) {
                 if (teksAi) {
                     teksAi.innerText = res.hint;
                 }
+                btnHint.dataset.sudahDipakai = 'true';
+                btnHint.innerHTML = '<span><i class="fas fa-check" style="margin-right: 0.35rem;"></i> Hint digunakan</span>';
+                if (ringkasanKreditHint) {
+                    ringkasanKreditHint.textContent = `Sisa Hint: ${Number(res.gratis_sisa) + Number(res.berbayar_sisa)}`;
+                }
             } catch (err) {
-                if (teksAi) {
+                if (err.status === 402 && err.data?.quota_habis && modalHintHabis) {
+                    if (gelembungAi) gelembungAi.style.display = 'none';
+                    modalHintHabis.buka?.();
+                } else if (err.data?.sudah_digunakan) {
+                    btnHint.dataset.sudahDipakai = 'true';
+                    btnHint.innerHTML = '<span><i class="fas fa-check" style="margin-right: 0.35rem;"></i> Hint digunakan</span>';
+                    tampilkanUmpanBalik(false, err.message);
+                } else if (teksAi) {
                     teksAi.innerText = 'Coba baca kembali konsep pada materi di atas, lalu lanjutkan langkahmu.';
                 }
             } finally {
-                btnHint.disabled = false;
-                btnHint.innerHTML = '<span><i class="fas fa-circle-question" style="margin-right: 0.35rem;"></i> Petunjuk</span>';
+                if (btnHint.dataset.sudahDipakai !== 'true') {
+                    btnHint.disabled = false;
+                    btnHint.innerHTML = '<span><i class="fas fa-circle-question" style="margin-right: 0.35rem;"></i> Petunjuk</span>';
+                }
+            }
+        });
+    }
+
+    if (modalHintHabis) {
+        // Letakkan dialog di body agar seluruh area aplikasi bisa dibuat inaktif.
+        if (modalHintHabis.parentElement !== document.body) document.body.appendChild(modalHintHabis);
+        const tombolPemicuHint = btnHint;
+        const elemenLatar = [...document.body.children].filter(el => el !== modalHintHabis);
+        let statusInertSebelumnya = [];
+        const tutupModalHint = () => {
+            modalHintHabis.classList.remove('terbuka');
+            modalHintHabis.setAttribute('aria-hidden', 'true');
+            document.body.classList.remove('hint-modal-open');
+            elemenLatar.forEach((el, i) => { el.inert = statusInertSebelumnya[i] ?? false; });
+            tombolPemicuHint?.focus();
+        };
+        const bukaModalHint = () => {
+            statusInertSebelumnya = elemenLatar.map(el => el.inert);
+            elemenLatar.forEach(el => { el.inert = true; });
+            modalHintHabis.classList.add('terbuka');
+            modalHintHabis.setAttribute('aria-hidden', 'false');
+            document.body.classList.add('hint-modal-open');
+            modalHintHabis.querySelector('.hint-modal-close')?.focus();
+        };
+        // Dipakai ketika server menyatakan kuota Hint sudah habis.
+        modalHintHabis.buka = bukaModalHint;
+        modalHintHabis.querySelectorAll('[data-tutup-modal-hint]').forEach(tombol => {
+            tombol.addEventListener('click', tutupModalHint);
+        });
+        modalHintHabis.addEventListener('click', event => {
+            if (event.target === modalHintHabis) tutupModalHint();
+        });
+        document.addEventListener('keydown', event => {
+            if (event.key === 'Escape' && modalHintHabis.classList.contains('terbuka')) tutupModalHint();
+        });
+
+        const inputPaket = document.getElementById('paket-hint-dipilih');
+        const tombolLanjut = document.getElementById('lanjut-pembelian-hint');
+        const formPembelian = document.getElementById('form-pembelian-hint');
+        const ringkasanPaket = modalHintHabis.querySelector('.hint-modal-selection');
+        modalHintHabis.querySelectorAll('[data-paket-hint]').forEach(tombol => {
+            tombol.addEventListener('click', () => {
+                modalHintHabis.querySelectorAll('[data-paket-hint]').forEach(item => item.classList.remove('terpilih'));
+                tombol.classList.add('terpilih');
+                if (inputPaket) inputPaket.value = tombol.dataset.paketHint;
+                if (tombolLanjut) tombolLanjut.disabled = false;
+                if (ringkasanPaket) {
+                    ringkasanPaket.textContent = `${tombol.dataset.namaPaket} dipilih · ${tombol.dataset.jumlahHint} Hint · ${tombol.dataset.hargaPaket}`;
+                }
+            });
+        });
+        formPembelian?.addEventListener('submit', event => {
+            if (!inputPaket?.value) {
+                event.preventDefault();
+                return;
+            }
+            if (tombolLanjut) {
+                tombolLanjut.disabled = true;
+                tombolLanjut.textContent = 'Membuat pesanan...';
             }
         });
     }
@@ -162,7 +244,7 @@ window.initKuisWorksheet = function (config) {
                     hasilKumpulan.className = 'umpan-balik-box ' + (res.cocok ? 'benar' : 'salah');
                     hasilKumpulan.textContent = res.cocok
                         ? 'Jawaban benar! Bersiap ke soal berikutnya.'
-                        : 'Soal salah, silakan jawab ulang.';
+                        : 'Jawaban salah, silakan coba lagi.';
                     hasilKumpulan.style.display = 'flex';
                 }
 

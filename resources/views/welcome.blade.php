@@ -211,6 +211,7 @@
 
     <footer class="site-footer">
         <div class="page-width">AljabarLearn · Media belajar Matematika Kelas VII</div>
+        <div class="page-width" style="text-align:right;margin-top:.5rem;"><a href="{{ route('admin.login') }}" style="color:inherit;">Masuk Admin</a></div>
     </footer>
 </body>
 </html>

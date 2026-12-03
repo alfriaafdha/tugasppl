@@ -30,19 +30,19 @@ class AljabarLearnFlowTest extends TestCase
         ]);
     }
 
-    public function test_landing_page_can_be_accessed(): void
+    public function test_halaman_masuk_dan_daftar_dapat_diakses(): void
     {
         $response = $this->get('/');
         $response->assertStatus(200);
         $response->assertSee('AljabarLearn');
-        $response->assertSee('Masuk sebagai Siswa');
-        $response->assertSee('Masuk sebagai Guru');
+        $response->assertSee('Selamat Datang Kembali!');
+        $this->get(route('daftar'))->assertOk()->assertSee('Buat Akun');
     }
 
-    public function test_masuk_siswa_dengan_siswa_terdaftar(): void
+    public function test_siswa_dapat_masuk_dengan_email(): void
     {
         $siswa = Pengguna::where('peran', 'siswa')->first();
-        $response = $this->post('/masuk/siswa', ['siswa_id' => $siswa->id]);
+        $response = $this->post(route('masuk.proses'), ['identitas' => $siswa->email, 'password' => 'password123']);
         $response->assertRedirect('/dashboard');
         $this->assertAuthenticatedAs($siswa);
 
@@ -51,11 +51,16 @@ class AljabarLearnFlowTest extends TestCase
         $dashResponse->assertSee($siswa->nama);
     }
 
-    public function test_masuk_siswa_baru(): void
+    public function test_registrasi_membuat_akun_siswa_dengan_tiga_hint(): void
     {
-        $response = $this->post('/masuk/siswa', ['nama_baru' => 'Budi Santoso']);
+        $response = $this->post(route('daftar.proses'), [
+            'nama' => 'Budi Santoso', 'username' => 'budi_santoso', 'email' => 'budi@lokal.test',
+            'password' => 'belajar123', 'password_confirmation' => 'belajar123', 'terms' => '1', 'peran' => 'admin',
+        ]);
         $response->assertRedirect('/dashboard');
-        $this->assertDatabaseHas('pengguna', ['nama' => 'Budi Santoso', 'peran' => 'siswa']);
+        $this->assertDatabaseHas('pengguna', ['nama' => 'Budi Santoso', 'username' => 'budi_santoso', 'peran' => 'siswa']);
+        $siswa = Pengguna::where('email', 'budi@lokal.test')->firstOrFail();
+        $this->assertDatabaseHas('kredit_hint', ['pengguna_id' => $siswa->id, 'gratis_sisa' => 3]);
 
         $dashResponse = $this->get('/dashboard');
         $dashResponse->assertStatus(200);
@@ -80,20 +85,20 @@ class AljabarLearnFlowTest extends TestCase
         $targetUrl = $kuisResponse->headers->get('Location');
         $soalResponse = $this->get($targetUrl);
         $soalResponse->assertStatus(200);
-        $soalResponse->assertSee('Papan Tombol Aljabar Cepat');
+        $soalResponse->assertSee('Gunakan keyboard matematika');
     }
 
-    public function test_guru_bisa_masuk_dan_melihat_dasbor_serta_analisis(): void
+    public function test_guru_bisa_masuk_dengan_email_dan_melihat_dasbor(): void
     {
-        $response = $this->post('/masuk/guru');
+        $guru = Pengguna::where('peran', 'guru')->firstOrFail();
+        $response = $this->post(route('masuk.proses'), ['identitas' => $guru->email, 'password' => 'guru1234']);
         $response->assertRedirect('/guru');
 
-        $guru = Pengguna::where('peran', 'guru')->first();
         $this->assertAuthenticatedAs($guru);
 
         $dasbor = $this->get('/guru');
         $dasbor->assertStatus(200);
-        $dasbor->assertSee('Dasbor Pemantauan Progres Siswa');
+        $dasbor->assertSee('Progres belajar siswa');
 
         $ringkasan = $this->get('/guru/ringkasan-materi');
         $ringkasan->assertStatus(200);

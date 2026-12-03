@@ -4,6 +4,9 @@ namespace App\Http\Controllers\Siswa;
 
 use App\Http\Controllers\Controller;
 use App\Models\LangkahKuis;
+use App\Models\KreditHint;
+use App\Models\PaketHint;
+use App\Models\PenggunaanHint;
 use App\Models\SesiKuis;
 use App\Models\SoalKuis;
 use App\Models\SubBab;
@@ -29,6 +32,9 @@ class KuisController extends Controller
     public function mulai(SubBab $subBab): RedirectResponse
     {
         $siswa = Auth::user();
+        if (! $this->progresService->subBabTerbuka($siswa, $subBab)) {
+            return redirect()->route('dashboard')->with('error', 'Materi masih terkunci. Tuntaskan materi sebelumnya terlebih dahulu.');
+        }
         $kuis = $subBab->kuis;
 
         if (! $kuis) {
@@ -47,6 +53,9 @@ class KuisController extends Controller
     public function ulang(SubBab $subBab): RedirectResponse
     {
         $siswa = Auth::user();
+        if (! $this->progresService->subBabTerbuka($siswa, $subBab)) {
+            return redirect()->route('dashboard')->with('error', 'Materi masih terkunci. Tuntaskan materi sebelumnya terlebih dahulu.');
+        }
         $kuis = $subBab->kuis;
 
         if (! $kuis) {
@@ -69,6 +78,10 @@ class KuisController extends Controller
         // Validasi kepemilikan sesi
         if ($sesi->pengguna_id !== $siswa->id) {
             abort(403, 'Anda tidak memiliki akses ke sesi kuis ini.');
+        }
+
+        if (! $this->aksesSubBabSesi($sesi, $siswa)) {
+            return redirect()->route('dashboard')->with('error', 'Materi kuis ini masih terkunci. Tuntaskan materi sebelumnya terlebih dahulu.');
         }
 
         if ($sesi->status === 'selesai') {
@@ -106,6 +119,15 @@ class KuisController extends Controller
         );
         $isReadOnly = ($sesi->status === 'selesai' || $sudahDikumpulkan);
 
+        $kreditHint = KreditHint::firstOrCreate(
+            ['pengguna_id' => $siswa->id],
+            ['gratis_sisa' => 3, 'berbayar_sisa' => 0]
+        );
+        $hintSudahDipakai = PenggunaanHint::where('sesi_kuis_id', $sesi->id)
+            ->where('soal_kuis_id', $soal->id)
+            ->exists();
+        $paketHint = PaketHint::aktif()->orderBy('urutan')->orderBy('id')->get();
+
         $subBab = $sesi->kuis->subBab;
         $persen = $this->progresService->persenProgres($siswa);
         $nomorAktif = $this->kuisService->nomorSoalAktif($sesi);
@@ -123,7 +145,10 @@ class KuisController extends Controller
             'semuaLangkahSelesai',
             'sudahDikumpulkan',
             'isReadOnly',
-            'nomorAktif'
+            'nomorAktif',
+            'kreditHint',
+            'hintSudahDipakai',
+            'paketHint'
         ));
     }
 
@@ -132,6 +157,9 @@ class KuisController extends Controller
     {
         if ($sesi->pengguna_id !== Auth::id()) {
             abort(403, 'Anda tidak memiliki akses ke sesi kuis ini.');
+        }
+        if (! $this->aksesSubBabSesi($sesi, Auth::user())) {
+            abort(403, 'Materi kuis ini masih terkunci.');
         }
 
         if ($sesi->status !== 'selesai') {
@@ -177,6 +205,9 @@ class KuisController extends Controller
         if ($sesi->pengguna_id !== $siswa->id) {
             return response()->json(['benar' => false, 'pesan' => 'Akses sesi ditolak.'], 403);
         }
+        if (! $this->aksesSubBabSesi($sesi, $siswa)) {
+            return response()->json(['benar' => false, 'pesan' => 'Materi kuis ini masih terkunci.'], 403);
+        }
 
         if ($sesi->status === 'selesai') {
             return response()->json(['benar' => false, 'pesan' => 'Kuis ini sudah selesai (mode baca-saja).'], 400);
@@ -217,6 +248,9 @@ class KuisController extends Controller
         if ($sesi->pengguna_id !== $siswa->id) {
             return response()->json(['sukses' => false, 'pesan' => 'Akses sesi ditolak.'], 403);
         }
+        if (! $this->aksesSubBabSesi($sesi, $siswa)) {
+            return response()->json(['sukses' => false, 'pesan' => 'Materi kuis ini masih terkunci.'], 403);
+        }
 
         if ($sesi->status === 'selesai') {
             return response()->json(['sukses' => false, 'pesan' => 'Kuis ini sudah selesai.'], 400);
@@ -232,5 +266,11 @@ class KuisController extends Controller
         $hasil = $this->kuisService->kumpulkanSoal($sesi, $soal, $jawabanAkhir, $durasiDetik);
 
         return response()->json($hasil);
+    }
+
+    private function aksesSubBabSesi(SesiKuis $sesi, \App\Models\Pengguna $siswa): bool
+    {
+        $subBab = $sesi->kuis?->subBab;
+        return $subBab !== null && $this->progresService->subBabTerbuka($siswa, $subBab);
     }
 }

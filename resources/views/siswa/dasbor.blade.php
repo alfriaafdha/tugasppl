@@ -19,9 +19,6 @@
                 <h2 style="font-size: 1.85rem; font-weight: 600; margin: 0 0 0.35rem; color: var(--teks-utama);">
                     Dasbor Belajar: {{ $siswa->nama }}
                 </h2>
-                <p style="color: var(--teks-pudar); font-size: 0.9rem; line-height: 1.55; margin: 0; max-width: 600px;">
-                    Semua materi dan kuis tersedia untuk pengetesan. Progres tetap tercatat, sementara evaluasi akhir mengikuti syarat ketuntasan.
-                </p>
             </div>
 
         </div>
@@ -59,7 +56,7 @@
                     Materi dan Kuis Sub-Bab
                 </h3>
                 <p style="font-size: 0.85rem; color: var(--teks-pudar); margin: 0;">
-                    Buka materi mana pun dan coba kuisnya sesuai kebutuhan.
+                    Pelajari materi secara berurutan. Materi berikutnya terbuka setelah materi sebelumnya tuntas.
                 </p>
             </div>
 
@@ -74,21 +71,18 @@
 
                     <div>
                         <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.85rem;">
-                            <span class="badge {{ $item['status_tuntas'] ? 'badge-hijau' : ($item['status_terbuka'] ? 'badge-biru' : 'badge-kuning') }}" style="font-size: 0.75rem;">
+                            <span class="badge {{ $item['status'] === 'completed' ? 'badge-hijau' : ($item['status'] === 'in_progress' ? 'badge-biru' : 'badge-kuning') }}" style="font-size: 0.75rem;">
                                 Sub-bab {{ $huruf }}
                             </span>
 
-                            @if($item['status_tuntas'])
-                                <span style="color: var(--hijau-benar); font-size: 0.8rem; font-weight: 700;">
-                                    Tuntas
+                            @if($item['status'] === 'completed')
+                                <span style="color: var(--hijau-benar); font-size: 0.8rem; font-weight: 700;"><i class="fas fa-circle-check"></i> Selesai
                                 </span>
-                            @elseif($item['status_terbuka'])
-                                <span style="color: var(--biru-utama); font-size: 0.8rem; font-weight: 700;">
-                                    Terbuka
+                            @elseif($item['status'] === 'in_progress')
+                                <span style="color: var(--biru-utama); font-size: 0.8rem; font-weight: 700;"><i class="fas fa-clock"></i> Sedang dipelajari
                                 </span>
                             @else
-                                <span style="color: var(--teks-pudar); font-size: 0.8rem; font-weight: 600;">
-                                    Siap dipelajari
+                                <span style="color: var(--teks-pudar); font-size: 0.8rem; font-weight: 600;"><i class="fas fa-lock"></i> Terkunci
                                 </span>
                             @endif
                         </div>
@@ -97,25 +91,14 @@
                             {{ $item['judul'] }}
                         </h4>
 
-                        <p style="font-size: 0.825rem; color: var(--teks-pudar); line-height: 1.55; margin: 0 0 1rem;">
-                            @if($item['urutan'] === 1)
-                                Memahami variabel, koefisien, konstanta, suku, serta pembentukan model matematika dari situasi kontekstual.
-                            @elseif($item['urutan'] === 2)
-                                Menentukan suku sejenis dan menyederhanakan ekspresi aljabar melalui operasi penjumlahan dan pengurangan.
-                            @else
-                                Menghitung nilai numerik bentuk aljabar dengan metode substitusi dan memecahkan soal cerita nyata.
-                            @endif
+                        <p style="font-size: 0.825rem; color: var(--teks-pudar); line-height: 1.55; margin: 0 0 .85rem;">
+                            {{ $item['deskripsi'] ?: 'Materi pembelajaran Aljabar.' }}
                         </p>
-
-                        <div style="background-color: var(--abu-latar); border-radius: var(--radius-xs); padding: 0.6rem 0.75rem; border: 1px solid var(--abu-border); margin-bottom: 1.25rem; font-size: 0.75rem; color: var(--teks-pudar);">
-                            <strong>Fokus Pembahasan:</strong>
-                            @if($item['urutan'] === 1)
-                                Variabel, Koefisien, Konstanta, Suku.
-                            @elseif($item['urutan'] === 2)
-                                Suku Sejenis, Penjumlahan, Pengurangan.
-                            @else
-                                Substitusi Nilai, Pemodelan Masalah.
-                            @endif
+                        <div style="display:flex;justify-content:space-between;gap:.5rem;margin-bottom:.35rem;font-size:.75rem;color:var(--teks-pudar);">
+                            <span>Progress materi</span><strong>{{ $item['persen'] }}%</strong>
+                        </div>
+                        <div role="progressbar" aria-label="Progress {{ $item['judul'] }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $item['persen'] }}" style="height:8px;margin-bottom:1rem;background:var(--abu-border);border-radius:999px;overflow:hidden;">
+                            <div style="width:{{ $item['persen'] }}%;height:100%;background:{{ $item['status_tuntas'] ? 'var(--hijau-benar)' : 'var(--biru-utama)' }};border-radius:999px;"></div>
                         </div>
                     </div>
 
@@ -123,11 +106,17 @@
                         @if($item['status_terbuka'])
                             <a href="{{ route('siswa.subbab.show', $item['id']) }}" class="btn {{ $item['status_tuntas'] ? 'btn-secondary' : 'btn-primary' }}" style="width: 100%; text-decoration: none; justify-content: center; font-size: 0.85rem;">
                                 @if($item['status_tuntas'])
-                                    Buka Materi / Latihan Ulang
+                                    Buka Kembali Materi
+                                @elseif($item['persen'] > 0)
+                                    Lanjutkan Belajar
                                 @else
-                                    Buka Materi & Kuis
+                                    Mulai Belajar
                                 @endif
                             </a>
+                        @else
+                            <div style="padding:.65rem .75rem;border-radius:10px;background:var(--abu-latar);color:var(--teks-pudar);font-size:.78rem;line-height:1.5;">
+                                <i class="fas fa-lock"></i> Terkunci. Selesaikan <strong>{{ $item['materi_sebelumnya'] }}</strong> terlebih dahulu.
+                            </div>
                         @endif
                     </div>
                 </div>
@@ -136,7 +125,7 @@
                     <i class="fas fa-book-open" style="font-size: 2.25rem; color: var(--biru-utama); margin-bottom: 0.75rem;"></i>
                     <h4 style="font-weight: 600; font-size: 1.1rem; color: var(--teks-utama); margin: 0 0 0.5rem;">Materi Sedang Disiapkan</h4>
                     <p style="color: var(--teks-pudar); font-size: 0.875rem; margin: 0 0 1.25rem; max-width: 500px; margin-inline: auto;">
-                        Data 3 Sub-Bab materi Aljabar (Unsur-Unsur, Operasi, dan Pemodelan) sedang disiapkan. Silakan klik tombol di bawah untuk memuat materi secara otomatis.
+                        Belum ada materi yang tersedia di database.
                     </p>
                     <a href="{{ route('dashboard') }}" class="btn btn-primary" style="text-decoration: none; display: inline-flex; align-items: center; gap: 0.5rem;">
                         <i class="fas fa-rotate-right"></i> Muat Ulang Halaman
@@ -162,11 +151,17 @@
                 </div>
                 <p style="font-size: 0.85rem; color: var(--teks-pudar); margin: 0; line-height: 1.55;">
                     @if($evaluasiTerbuka)
-                        Seluruh kuis telah tuntas. Ujian evaluasi terdiri dari 20 soal acak berdurasi 60 menit dengan Kriteria Ketuntasan Minimal (KKM) 65. Fitur petunjuk tidak aktif selama ujian.
+                        <strong>Selamat! Seluruh Materi Telah Diselesaikan.</strong> Evaluasi akhir sekarang sudah dapat dikerjakan.
                     @else
-                        Evaluasi akhir terbuka setelah kuis pada Sub-bab A, B, dan C tuntas (progres 100%).
+                        Evaluasi Akhir Belum Terbuka. Selesaikan seluruh materi pembelajaran terlebih dahulu untuk membuka evaluasi akhir. Masih ada {{ $jumlahMateriTersisa }} materi yang perlu dituntaskan.
                     @endif
                 </p>
+                <div style="display:flex;justify-content:space-between;gap:.5rem;margin-top:.7rem;font-size:.75rem;color:var(--teks-pudar);">
+                    <span>Progress seluruh materi</span><strong>{{ $persen }}%</strong>
+                </div>
+                <div role="progressbar" aria-label="Progress seluruh materi" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $persen }}" style="height:8px;margin-top:.35rem;background:var(--abu-border);border-radius:999px;overflow:hidden;">
+                    <div style="width:{{ $persen }}%;height:100%;background:var(--biru-utama);border-radius:999px;"></div>
+                </div>
             </div>
 
             <div>
@@ -176,7 +171,7 @@
                     </a>
                 @else
                     <button class="btn" style="background: var(--abu-latar); color: var(--teks-halus); border: 1px solid var(--abu-border); cursor: not-allowed; padding: 0.7rem 1.25rem;" disabled>
-                        Selesaikan Sub-bab
+                        Selesaikan {{ $jumlahMateriTersisa }} Materi Lagi
                     </button>
                 @endif
             </div>

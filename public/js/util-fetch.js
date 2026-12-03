@@ -20,7 +20,10 @@ window.AljabarFetch = {
 
         if (!response.ok) {
             const errData = await response.json().catch(() => ({}));
-            throw new Error(errData.message || errData.pesan || 'Terjadi kesalahan pada server.');
+            const error = new Error(errData.message || errData.pesan || 'Terjadi kesalahan pada server.');
+            error.status = response.status;
+            error.data = errData;
+            throw error;
         }
 
         return await response.json();

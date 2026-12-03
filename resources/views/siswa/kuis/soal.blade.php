@@ -156,10 +156,14 @@
                             <span>{{ $semuaLangkahSelesai ? 'Semua langkah diperiksa' : '↵ Cek Step' }}</span>
                         </button>
                         @endif
-                        <button type="button" id="btn-hint" class="btn btn-secondary">
-                            <span><i class="fas fa-circle-question" style="margin-right: 0.35rem;"></i> Petunjuk</span>
+                        <button type="button" id="btn-hint" class="btn btn-secondary" data-sudah-dipakai="{{ $hintSudahDipakai ? 'true' : 'false' }}" @disabled($hintSudahDipakai)>
+                            <span><i class="fas fa-circle-question" style="margin-right: 0.35rem;"></i> {{ $hintSudahDipakai ? 'Hint digunakan' : 'Petunjuk' }}</span>
                         </button>
                     </div>
+
+                    <span id="ringkasan-kredit-hint" style="font-size: .8rem; color: var(--teks-pudar);">
+                        Sisa Hint: {{ $kreditHint->gratis_sisa + $kreditHint->berbayar_sisa }}
+                    </span>
 
                     <button type="button" id="btn-kumpul" class="btn btn-success">
                         <i class="fas fa-check-circle"></i> Kumpulkan Jawaban
@@ -180,8 +184,68 @@
 
 </div>
 
+<div id="modal-hint-habis" class="hint-modal-overlay" aria-hidden="true">
+    <section class="hint-modal" role="dialog" aria-modal="true" aria-labelledby="judul-modal-hint">
+        <button type="button" class="hint-modal-close" data-tutup-modal-hint aria-label="Tutup">&times;</button>
+        <div class="hint-modal-icon"><i class="fas fa-lightbulb"></i></div>
+        <h2 id="judul-modal-hint">Kuota Hint Habis</h2>
+        <p class="hint-modal-description">Kuota petunjuk gratis kamu sudah habis. Tambahkan Hint agar kamu bisa terus belajar dan menyelesaikan soal.</p>
+
+        @if($paketHint->isEmpty())
+            <div class="hint-modal-unavailable">Paket Hint belum tersedia. Silakan coba lagi nanti.</div>
+        @else
+            <form method="POST" action="{{ route('siswa.hint.pesanan') }}" id="form-pembelian-hint">
+                @csrf
+                <input type="hidden" name="paket_hint_id" id="paket-hint-dipilih" value="">
+                <div class="hint-package-grid">
+                    @foreach($paketHint as $paket)
+                        <button type="button" class="hint-package-option" data-paket-hint="{{ $paket->id }}" data-nama-paket="{{ $paket->nama }}" data-harga-paket="Rp{{ number_format($paket->harga_rupiah, 0, ',', '.') }}" data-jumlah-hint="{{ $paket->jumlah_hint }}">
+                            @if(strtolower($paket->nama) === 'pelajar')
+                                <span class="hint-package-popular">Pilihan Populer</span>
+                            @endif
+                            <strong>{{ $paket->nama }}</strong>
+                            <span>{{ number_format($paket->jumlah_hint, 0, ',', '.') }} Hint</span>
+                            <b>Rp{{ number_format($paket->harga_rupiah, 0, ',', '.') }}</b>
+                        </button>
+                    @endforeach
+                </div>
+                <p class="hint-modal-selection" aria-live="polite">Pilih paket untuk melanjutkan.</p>
+                <div class="hint-modal-actions">
+                    <button type="button" class="btn btn-secondary" data-tutup-modal-hint>Nanti Saja</button>
+                    <button type="submit" id="lanjut-pembelian-hint" class="btn btn-primary" disabled>Lanjutkan Pembelian</button>
+                </div>
+            </form>
+        @endif
+    </section>
+</div>
+
 @endsection
 
+@push('styles')
+<style>
+    .hint-modal-overlay{position:fixed;inset:0;z-index:10000;display:none;align-items:center;justify-content:center;padding:1rem;background:rgba(15,23,42,.52);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
+    .hint-modal-overlay.terbuka{display:flex;animation:hintFadeIn .18s ease-out both}
+    .hint-modal{position:relative;width:min(100%,560px);max-height:min(90vh,760px);overflow:auto;padding:2rem;background:var(--putih);border:1px solid var(--abu-border);border-radius:24px;box-shadow:0 24px 80px rgba(15,23,42,.28);animation:hintScaleUp .22s cubic-bezier(.2,.8,.2,1) both}
+    .hint-modal-close{position:absolute;right:1rem;top:.8rem;width:38px;height:38px;border:0;border-radius:50%;background:var(--abu-latar);color:var(--teks-pudar);font-size:1.6rem;line-height:1;cursor:pointer}
+    .hint-modal-icon{width:48px;height:48px;display:grid;place-items:center;margin-bottom:.8rem;border-radius:15px;background:var(--biru-muda);color:var(--biru-utama);font-size:1.2rem}
+    .hint-modal h2{margin:0;color:var(--teks-utama);font-size:1.45rem}
+    .hint-modal-description{margin:.5rem 0 1.25rem;color:var(--teks-pudar);line-height:1.55}
+    .hint-package-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.7rem}
+    .hint-package-option{position:relative;min-height:132px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:.38rem;padding:1rem .8rem;border:1px solid var(--abu-border);border-radius:15px;background:var(--putih);color:var(--teks-utama);text-align:left;cursor:pointer;transition:border-color .16s,background .16s,transform .16s}
+    .hint-package-option:hover{border-color:var(--biru-utama);transform:translateY(-2px)}
+    .hint-package-option.terpilih{border:2px solid var(--biru-utama);background:var(--biru-muda)}
+    .hint-package-option strong{font-size:.98rem}.hint-package-option span:not(.hint-package-popular){color:var(--teks-pudar);font-size:.84rem}.hint-package-option b{color:var(--biru-utama);font-size:.96rem}
+    .hint-package-popular{position:absolute;top:-9px;right:7px;padding:.2rem .45rem;border-radius:999px;background:var(--biru-utama);color:white;font-size:.62rem;font-weight:700}
+    .hint-modal-selection{min-height:1.2rem;margin:.7rem 0 0;color:var(--teks-pudar);font-size:.8rem}
+    .hint-modal-actions{display:flex;justify-content:flex-end;gap:.6rem;margin-top:1rem}
+    .hint-modal-actions button:disabled{opacity:.48;cursor:not-allowed}
+    .hint-modal-unavailable{padding:.9rem;border-radius:12px;background:var(--abu-latar);color:var(--teks-pudar)}
+    body.hint-modal-open{overflow:hidden}
+    @keyframes hintFadeIn{from{opacity:0}to{opacity:1}}
+    @keyframes hintScaleUp{from{opacity:0;transform:scale(.96) translateY(8px)}to{opacity:1;transform:scale(1) translateY(0)}}
+    @media(max-width:560px){.hint-modal{padding:1.4rem}.hint-package-grid{grid-template-columns:1fr}.hint-package-option{min-height:98px}.hint-modal-actions{flex-direction:column-reverse}.hint-modal-actions .btn{width:100%;justify-content:center}}
+</style>
+@endpush
 @push('skrip')
 <script src="{{ asset('js/util-fetch.js') }}"></script>
 <script src="https://cdn.jsdelivr.net/npm/mathlive@0.111.1"></script>

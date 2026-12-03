@@ -21,6 +21,7 @@ class SubBabController extends Controller
     public function show(SubBab $subBab): View
     {
         $siswa = Auth::user();
+        abort_unless($this->progresService->subBabTerbuka($siswa, $subBab), 403, 'Materi ini masih terkunci. Selesaikan materi sebelumnya terlebih dahulu.');
         $persen = $this->progresService->persenProgres($siswa);
         $kuis = $subBab->kuis;
 
@@ -46,8 +47,8 @@ class SubBabController extends Controller
         $isTuntas = (bool) ($progres && $progres->status_tuntas);
 
         // Sub-bab berikutnya
-        $nextSubBab = SubBab::where('urutan', $subBab->urutan + 1)->first();
-        $nextTerbuka = (bool) $nextSubBab;
+        $nextSubBab = SubBab::where('urutan', '>', $subBab->urutan)->orderBy('urutan')->first();
+        $nextTerbuka = $nextSubBab ? $this->progresService->subBabTerbuka($siswa, $nextSubBab) : false;
         $evaluasiTerbuka = $this->progresService->evaluasiTerbuka($siswa);
 
         $kamusIstilah = require database_path('seeders/data/kamus-istilah.php');

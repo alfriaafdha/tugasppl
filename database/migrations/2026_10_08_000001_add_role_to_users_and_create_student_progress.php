@@ -11,12 +11,18 @@ return new class extends Migration
      */
     public function up(): void
     {
+        // Migrasi lama ini berasal dari skema `users`; aplikasi saat ini memakai
+        // `pengguna`. Lewati bagian legacy pada instalasi baru tanpa tabel users.
+        if (! Schema::hasTable('users')) {
+            return;
+        }
+
         Schema::table('users', function (Blueprint $table) {
-            $table->string('role')->default('siswa')->after('password');
-            $table->string('kelas')->default('Kelas VII')->after('role');
+            if (! Schema::hasColumn('users', 'role')) $table->string('role')->default('siswa');
+            if (! Schema::hasColumn('users', 'kelas')) $table->string('kelas')->default('Kelas VII');
         });
 
-        Schema::create('student_progress', function (Blueprint $table) {
+        if (! Schema::hasTable('student_progress')) Schema::create('student_progress', function (Blueprint $table) {
             $table->id();
             $table->foreignId('user_id')->constrained('users')->onDelete('cascade');
             $table->boolean('subbab_1_completed')->default(false);

@@ -15,11 +15,11 @@ class AdminMiddleware
     public function handle(Request $request, Closure $next): Response
     {
         if (!Auth::check()) {
-            return redirect()->route('login')->with('error', 'Silakan login sebagai admin terlebih dahulu.');
+            return redirect()->route('admin.login')->with('error', 'Silakan masuk sebagai Admin terlebih dahulu.');
         }
 
-        if (Auth::user()->role !== 'admin') {
-            return redirect()->route('dashboard')->with('error', 'Akses ditolak. Halaman ini hanya untuk Administrator / Guru.');
+        if (! Auth::user()->isAdmin()) {
+            abort(403, 'Halaman ini hanya dapat diakses Admin.');
         }
 
         return $next($request);
