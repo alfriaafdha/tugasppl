@@ -24,11 +24,12 @@
                         $isCurrent = ($n === $soal->nomor);
                         // Cek apakah soal ini sudah dikumpulkan di sesi ini
                         $soalN = \App\Models\SoalKuis::where('kuis_id', $sesi->kuis_id)->where('nomor', $n)->first();
-                        $sudahDone = $soalN ? \App\Models\LangkahKuis::where('sesi_kuis_id', $sesi->id)->where('soal_kuis_id', $soalN->id)->where('dikumpulkan', true)->exists() : false;
+                        $sudahDone = $soalN ? \App\Models\LangkahKuis::where('sesi_kuis_id', $sesi->id)->where('soal_kuis_id', $soalN->id)->where('dikumpulkan', true)->where('cocok_jawaban_akhir', true)->exists() : false;
+                        $bisaAkses = $n <= $nomorAktif;
                     @endphp
-                    @if($sudahDone || $isCurrent)
+                    @if($sudahDone || $bisaAkses)
                         <a href="{{ route('siswa.kuis.soal', ['sesi' => $sesi->id, 'nomor' => $n]) }}" 
-                           style="width: 34px; height: 34px; border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.85rem; text-decoration: none; {{ $isCurrent ? 'background: var(--biru-utama); color: var(--putih);' : ($sudahDone ? 'background: var(--hijau-bg); color: var(--hijau-benar); border: 1px solid var(--hijau-border);' : 'background: var(--abu-latar); color: var(--teks-halus);') }}">
+                           style="width: 34px; height: 34px; border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.85rem; text-decoration: none; {{ $isCurrent ? 'background: var(--biru-utama); color: var(--putih);' : ($sudahDone ? 'background: var(--hijau-bg); color: var(--hijau-benar); border: 1px solid var(--hijau-border);' : 'background: var(--putih); color: var(--biru-utama); border: 1px solid var(--biru-utama);') }}">
                             {{ $n }}
                         </a>
                     @else

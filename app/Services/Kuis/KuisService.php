@@ -58,7 +58,13 @@ class KuisService
      */
     public function nomorSoalAktif(SesiKuis $sesi): int
     {
-        return min(5, $sesi->jumlah_soal_dikumpulkan + 1);
+        $jumlahSoalBenar = LangkahKuis::where('sesi_kuis_id', $sesi->id)
+            ->where('dikumpulkan', true)
+            ->where('cocok_jawaban_akhir', true)
+            ->distinct('soal_kuis_id')
+            ->count('soal_kuis_id');
+
+        return min(5, $jumlahSoalBenar + 1);
     }
 
     /**
@@ -287,9 +293,11 @@ class KuisService
                 ->first()
             : null;
 
-        $jawabanDinilai = $soal->mode === 'langkah'
-            ? $barisTerkunciTerakhir?->input_ekspresi
-            : $inputAkhir;
+        // Nilai ekspresi pada kolom jawaban akhir, agar siswa dapat memperbaiki
+        // jawaban setelah pengumpulan yang salah, termasuk pada mode langkah.
+        $jawabanDinilai = $inputAkhir !== ''
+            ? $inputAkhir
+            : ($soal->mode === 'langkah' ? $barisTerkunciTerakhir?->input_ekspresi : $inputAkhir);
 
         $hasilPemeriksaan = $jawabanDinilai === null
             ? ['cocok' => false]
@@ -321,20 +329,18 @@ class KuisService
             'dibuat_pada' => now(),
         ]);
 
-        // Tambah jumlah soal yang sudah dikumpulkan bila soal ini belum pernah dikumpulkan di sesi ini
-        $sudahDikumpulkanSebelumnya = LangkahKuis::where('sesi_kuis_id', $sesi->id)
-            ->where('soal_kuis_id', $soal->id)
+        // Sinkronkan penghitung dari soal yang benar-benar sudah dijawab benar.
+        // Percobaan salah tidak boleh membuka soal berikutnya.
+        $sesi->jumlah_soal_dikumpulkan = LangkahKuis::where('sesi_kuis_id', $sesi->id)
             ->where('dikumpulkan', true)
-            ->count() > 1;
-
-        if (! $sudahDikumpulkanSebelumnya) {
-            $sesi->jumlah_soal_dikumpulkan = min(5, $sesi->jumlah_soal_dikumpulkan + 1);
-        }
+            ->where('cocok_jawaban_akhir', true)
+            ->distinct('soal_kuis_id')
+            ->count('soal_kuis_id');
 
         $kuisSelesai = false;
 
         // Bila soal nomor 5 sudah dikumpulkan -> Kuis selesai!
-        if ($soal->nomor === 5 || $sesi->jumlah_soal_dikumpulkan >= 5) {
+        if ($cocok && ($soal->nomor === 5 || $sesi->jumlah_soal_dikumpulkan >= 5)) {
             $sesi->status = 'selesai';
             $sesi->waktu_selesai = now();
             $durasi = $sesi->waktu_mulai ? $sesi->waktu_mulai->diffInSeconds(now()) : 0;
@@ -354,6 +360,7 @@ class KuisService
         return [
             'sukses' => true,
             'cocok' => $cocok,
+            'soal_selesai' => $cocok,
             'kuis_selesai' => $kuisSelesai,
             'pembahasan' => $soal->pembahasan,
             'next_nomor' => ($soal->nomor < 5 ? $soal->nomor + 1 : null),

@@ -93,17 +93,22 @@ class KuisController extends Controller
 
         $langkahTerakhir = $langkahList->last();
         $langkahInputTerakhir = $langkahList->where('dikumpulkan', false)->last();
+        $jawabanSalahTerakhir = $langkahList->where('dikumpulkan', true)
+            ->where('cocok_jawaban_akhir', false)->last();
         $ekspresiDraf = $langkahInputTerakhir && ! $langkahInputTerakhir->status_benar
             ? $langkahInputTerakhir->input_ekspresi
-            : '';
+            : ($jawabanSalahTerakhir?->input_ekspresi ?? '');
         $ekspresiBenarTerakhir = $langkahList->where('status_benar', true)->where('dikumpulkan', false)->last()?->input_ekspresi ?? '';
         $jumlahLangkahBenar = $langkahList->where('status_benar', true)->where('dikumpulkan', false)->count();
         $semuaLangkahSelesai = $this->kuisService->langkahSudahSelesai($sesi, $soal);
-        $sudahDikumpulkan = $langkahList->where('dikumpulkan', true)->isNotEmpty();
+        $sudahDikumpulkan = $langkahList->contains(fn (LangkahKuis $langkah) =>
+            $langkah->dikumpulkan && $langkah->cocok_jawaban_akhir === true
+        );
         $isReadOnly = ($sesi->status === 'selesai' || $sudahDikumpulkan);
 
         $subBab = $sesi->kuis->subBab;
         $persen = $this->progresService->persenProgres($siswa);
+        $nomorAktif = $this->kuisService->nomorSoalAktif($sesi);
         return view('siswa.kuis.soal', compact(
             'siswa',
             'persen',
@@ -117,7 +122,8 @@ class KuisController extends Controller
             'jumlahLangkahBenar',
             'semuaLangkahSelesai',
             'sudahDikumpulkan',
-            'isReadOnly'
+            'isReadOnly',
+            'nomorAktif'
         ));
     }
 

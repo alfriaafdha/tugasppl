@@ -1,13 +1,4 @@
-# Modul Ajar AljabarLearn: Bab 4 Bentuk Aljabar (Kelas VII)
-
-**Dipakai oleh:** `SubBabSeeder`, `KuisSeeder`, `SoalEvaluasiSeeder`, dan panel kamus istilah (lihat `STRUKTUR_FOLDER_AljabarLearn.md`)
-**Target siswa:** kelas VII SMP/MTs yang **belum memahami aljabar** (baru berkenalan dengan huruf sebagai pengganti bilangan)
-**Rujukan:** *Matematika untuk SMP/MTs Kelas VII*, Bab 4 "Bentuk Aljabar" (Kemendikbudristek, 2022). Alur tiga sub-bab mengikuti buku tersebut. Seluruh uraian di modul ini ditulis ulang untuk pemula; tidak ada teks atau gambar buku yang disalin, dan konteks bergambar diubah menjadi cerita teks. Soal kuis dan Evaluasi Akhir memakai **tema lahan basah** (rawa, sawah pasang surut, perikanan, dan kerajinan purun); seluruh nama dan angka adalah rekaan untuk latihan.
-**Status:** draf untuk diperiksa guru matematika. **Kunci jawaban sudah dicek otomatis** (setiap soal diverifikasi dengan perhitungan aljabar simbolik), tetapi kesesuaian bahasa dan tingkat kesulitan tetap perlu penilaian guru.
-**Versi:** 3.0 (15 soal kuis ditulis ulang dengan tema lahan basah, 5 soal `langkah` dan 10 soal `langsung`, setiap sub-bab punya minimal satu soal `langkah`; Evaluasi Akhir kini 20 soal tetap, berbeda dari kuis; beberapa contoh materi disesuaikan ke konteks lahan basah)
-
----
-
+g
 ## 0. Konvensi Penulisan
 
 **Untuk siswa (juga berlaku di papan tombol):**

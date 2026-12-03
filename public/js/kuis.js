@@ -157,31 +157,40 @@ window.initKuisWorksheet = function (config) {
                     durasi_detik: durasiPercobaanDetik()
                 });
 
+                if (umpanBalikBox) umpanBalikBox.style.display = 'none';
                 if (hasilKumpulan) {
                     hasilKumpulan.className = 'umpan-balik-box ' + (res.cocok ? 'benar' : 'salah');
                     hasilKumpulan.textContent = res.cocok
-                        ? 'Jawaban akhir kamu benar.'
-                        : 'Jawaban akhir belum tepat. Baca pembahasan untuk melihat cara menyelesaikannya.';
+                        ? 'Jawaban benar! Bersiap ke soal berikutnya.'
+                        : 'Soal salah, silakan jawab ulang.';
                     hasilKumpulan.style.display = 'flex';
                 }
 
-                // Tampilkan pembahasan
-                if (boxPembahasan && isiPembahasan) {
-                    isiPembahasan.innerText = res.pembahasan || 'Pembahasan telah dicatat.';
-                    boxPembahasan.style.display = 'block';
-                }
+                if (res.soal_selesai) {
+                    // Tampilkan pembahasan setelah jawaban benar.
+                    if (boxPembahasan && isiPembahasan) {
+                        isiPembahasan.innerText = res.pembahasan || 'Pembahasan telah dicatat.';
+                        boxPembahasan.style.display = 'block';
+                    }
 
-                // Kunci input
-                inputField.readOnly = true;
-                if (btnCekStep) btnCekStep.style.display = 'none';
-                btnKumpul.style.display = 'none';
-                if (btnHint) btnHint.style.display = 'none';
+                    inputField.readOnly = true;
+                    if (btnCekStep) btnCekStep.style.display = 'none';
+                    btnKumpul.style.display = 'none';
+                    if (btnHint) btnHint.style.display = 'none';
 
-                // Tampilkan navigasi berikutnya
-                if (res.kuis_selesai) {
-                    window.location.assign(config.hasilUrl);
-                } else if (navigasiSelanjutnya) {
-                    navigasiSelanjutnya.style.display = 'flex';
+                    if (res.kuis_selesai) {
+                        window.setTimeout(() => window.location.assign(config.hasilUrl), 1200);
+                    } else if (navigasiSelanjutnya) {
+                        navigasiSelanjutnya.style.display = 'flex';
+                        const tautanSelanjutnya = navigasiSelanjutnya.querySelector('a');
+                        if (tautanSelanjutnya) {
+                            window.setTimeout(() => window.location.assign(tautanSelanjutnya.href), 1200);
+                        }
+                    }
+                } else {
+                    // Jawaban salah hanya dicatat; kolom tetap aktif untuk percobaan berikutnya.
+                    btnKumpul.disabled = false;
+                    btnKumpul.innerHTML = '<i class="fas fa-check-circle"></i> Coba Jawaban Lain';
                 }
             } catch (err) {
                 tampilkanUmpanBalik(false, err.message);
